@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["worker", "src", "shared", "test", "vite.config.ts"]
+  "include": ["scripts", "worker", "src", "shared", "test", "vite.config.ts"]
 }

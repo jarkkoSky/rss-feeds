@@ -12,6 +12,20 @@ It is made to fit Cloudflare's free plan.
 | Kaksi Kitaraa | New products come from the shop's sitemap, and their details from the product page. Once a day the category pages are read, one per check, for prices and what is sold out. |
 | Muusikoiden.net | New ads come from Tori's RSS feed, and their subcategories and pictures from the front pages of Tori's list. Over about a day, a few pages per check, the whole list is read by subcategory for older ads and for what is gone. The site shows some visitors a browser check instead, which this app does not try to get past; Settings in the app then shows the site as failing. |
 
+## Kaksi Kitaraa as an RSS feed
+
+No feed was found on the shop's own site, so
+`.github/workflows/feed.yml` makes one of its 30 newest products. It works
+without Cloudflare. Add this address to any feed reader:
+
+```
+https://raw.githubusercontent.com/jarkkoSky/hakuvahti/feed/kaksikitaraa.xml
+```
+
+GitHub looks for new products about twice an hour. The file is kept on the
+`feed` branch. GitHub pauses scheduled workflows in a public repository after 60
+days without activity; they are turned on again under **Actions**.
+
 ## Setting up
 
 Every push to `main` is tested and deployed by GitHub Actions. That needs a free
