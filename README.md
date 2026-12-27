@@ -18,11 +18,10 @@ price, picture and description.
 GitHub can run it late. New products come from the shop's sitemap, and their
 details from the product page, which is read once. The feeds are served from
 GitHub Pages, whose source must be **GitHub Actions** in the repository settings.
-They are also kept on the `feed` branch, along with `products.json`, which holds
-what has been read.
+`products.json` is published with them and holds what has been read, for the next run.
 
 GitHub pauses scheduled workflows in a public repository after 60 days without
-activity. They are turned on again under **Actions**.
+commits. They are turned on again under **Actions**.
 
 ## Developing
 
@@ -30,7 +29,7 @@ activity. They are turned on again under **Actions**.
 nvm use         # Node 22, from .nvmrc
 npm install
 npm test
-npm run feeds   # writes the feeds to out/; the first run takes a few minutes
+npm run feeds   # writes the feeds to out/
 ```
 
 To add a feed for another of the shop's categories, add a line to `FEEDS` in

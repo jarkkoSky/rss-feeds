@@ -9,49 +9,27 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
 
 concurrency: feeds
 
 jobs:
   feeds:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      # The feeds have a branch of their own, to keep their updates out of main.
-      - uses: actions/checkout@v7
-        with:
-          ref: feed
-          path: feed
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-      - run: node src/main.ts feed
-      - name: Save the feeds if they changed
-        working-directory: feed
-        run: |
-          git add .
-          if git diff --cached --quiet; then exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update the feeds"
-          git push
-      - run: mkdir site && cp feed/index.html feed/*.xml site
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
-
-  pages:
-    needs: feeds
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
+    timeout-minutes: 15
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm run feeds
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: out
       - uses: actions/deploy-pages@v5
         id: deploy
