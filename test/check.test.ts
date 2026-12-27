@@ -230,6 +230,32 @@ it("learns categories from feeds, hides sold ads and does not announce renewed o
   expect(sent.map((_, n) => notice(n).title)).toEqual(["New amp · 500 €"]);
 });
 
+it("reads several small sections in one run, and files a moved ad under its new section", async () => {
+  const pages: string[] = [];
+  let home = "a";
+  const ad = { ...listing("1", "Amp"), changed: start - 5 * 60 * MINUTE, available: true };
+  READERS.kaksikitaraa.complete = false;
+  READERS.kaksikitaraa.catalog = {
+    every: 0,
+    enough: 2,
+    sections: ["a", "b", "c"].map((path) => ({ path, category: "amps" as const })),
+    read: async (path, _page, missing) => {
+      pages.push(path);
+      const ids = path === home ? ["1"] : path === "c" ? ["2", "3"] : [];
+      const wanted = await missing(ids);
+      return { entries: [ad].filter(({ id }) => wanted.has(id)), more: false, all: { ids, since: 0 } };
+    },
+  };
+  listings = [listing("9", "Something")];
+  await run(0);
+  expect(pages).toEqual(["a", "b", "c"]);
+  expect((await browse(env.DB, { section: "a" })).items).toHaveLength(1);
+  home = "b";
+  await run(10);
+  expect((await browse(env.DB, { section: "a" })).items).toHaveLength(0);
+  expect((await browse(env.DB, { section: "b" })).items).toHaveLength(1);
+});
+
 it("browses by site, category and words, page by page", async () => {
   await run(0);
   READERS.kaksikitaraa.perRun = 200;

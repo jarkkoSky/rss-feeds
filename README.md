@@ -10,7 +10,7 @@ It is made to fit Cloudflare's free plan.
 | Site | How it is read |
 | --- | --- |
 | Kaksi Kitaraa | New products come from the shop's sitemap, and their details from the product page. Once a day the category pages are read, one per check, for prices and what is sold out. |
-| Muusikoiden.net | Reads Tori's RSS feeds: the main one for new ads, and one category's feed per check to learn categories and older ads. A new ad gets its category within about four hours. The site shows some visitors a browser check instead, which this app does not try to get past; Settings in the app then shows the site as failing. |
+| Muusikoiden.net | Reads Tori's RSS feeds: the main one for new ads, and a few subcategories' feeds per check to learn subcategories and older ads. A new ad gets its subcategory within about five hours. The site shows some visitors a browser check instead, which this app does not try to get past; Settings in the app then shows the site as failing. |
 
 ## Setting up
 

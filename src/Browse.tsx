@@ -1,12 +1,28 @@
 import { useEffect, useState } from "react";
 import { CATEGORIES } from "../shared/categories.ts";
+import { SECTIONS, type Section } from "../shared/sections.ts";
 import { SOURCES, type Item } from "../shared/types.ts";
 import { api } from "./api.ts";
 import { Listing } from "./Listing.tsx";
 
-const EVERYTHING = { category: "", source: "", search: "" };
+const EVERYTHING = { category: "", section: "", source: "", search: "" };
 // Kept while the app is open, so that a visit to another tab does not lose it.
 let remembered = EVERYTHING;
+
+/** The sites' own subcategories, grouped as on the site. */
+function subcategories(category: string, source: string) {
+  const groups = new Map<string, Section[]>();
+  if (!category) return [];
+  for (const site of SOURCES) {
+    if (source && source !== site.id) continue;
+    for (const section of SECTIONS[site.id]) {
+      if (section.category !== category) continue;
+      const label = [site.name, section.group].filter(Boolean).join(": ");
+      groups.set(label, [...(groups.get(label) ?? []), section]);
+    }
+  }
+  return [...groups].map(([label, sections]) => ({ label, sections }));
+}
 
 export function Browse() {
   const [filter, setFilter] = useState(remembered);
@@ -37,6 +53,8 @@ export function Browse() {
     };
   }, [filter, attempt]);
 
+  const groups = subcategories(filter.category, filter.source);
+
   async function more() {
     setLoadingMore(true);
     try {
@@ -58,14 +76,25 @@ export function Browse() {
       <div className="filters">
         <input type="search" aria-label="Search all listings" placeholder="Search all listings" value={filter.search}
           onChange={(event) => set({ search: event.target.value })} />
-        <select aria-label="Category" value={filter.category} onChange={(event) => set({ category: event.target.value })}>
+        <select aria-label="Category" value={filter.category} onChange={(event) => set({ category: event.target.value, section: "" })}>
           <option value="">All categories</option>
           {CATEGORIES.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select>
-        <select aria-label="Site" value={filter.source} onChange={(event) => set({ source: event.target.value })}>
+        <select aria-label="Site" value={filter.source} onChange={(event) => set({ source: event.target.value, section: "" })}>
           <option value="">Both sites</option>
           {SOURCES.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select>
+        {groups.length > 0 && (
+          <select className="wide" aria-label="Subcategory" value={filter.section}
+            onChange={(event) => set({ section: event.target.value })}>
+            <option value="">All subcategories</option>
+            {groups.map(({ label, sections }) => (
+              <optgroup key={label} label={label}>
+                {sections.map(({ path, name }) => <option key={path} value={path}>{name}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        )}
       </div>
       {error && (
         <div className="notice bad" role="alert">

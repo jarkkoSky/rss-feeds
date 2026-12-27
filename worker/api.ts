@@ -71,7 +71,7 @@ export function createApi(env: Env): Express {
   app.get("/api/items", async (req, res) => {
     const param = (name: string) => (typeof req.query[name] === "string" ? req.query[name].slice(0, 200) : undefined);
     res.json(await browse(env.DB, {
-      source: param("source"), category: param("category"), search: param("search"), after: param("after"),
+      source: param("source"), category: param("category"), section: param("section"), search: param("search"), after: param("after"),
     }));
   });
 

@@ -85,7 +85,7 @@ const PAGE = 50;
 
 /** Everything on sale, newest first. */
 export async function browse(
-  db: D1Database, filter: { source?: string; category?: string; search?: string; after?: string },
+  db: D1Database, filter: { source?: string; category?: string; section?: string; search?: string; after?: string },
 ): Promise<ItemPage> {
   const where = ["available = 1"];
   const values: (string | number)[] = [];
@@ -95,6 +95,7 @@ export async function browse(
   };
   if (filter.source) add("source = ?", filter.source);
   if (filter.category) add("category = ?", filter.category);
+  if (filter.section) add("section = ?", filter.section);
   for (const word of (filter.search ?? "").split(/\s+/).filter(Boolean).slice(0, 8))
     add("(title || ' ' || description) LIKE ? ESCAPE '\\'", `%${word.replace(/[\\%_]/g, "\\$&")}%`);
   const [, time, id] = /^(\d+):(.+)$/.exec(filter.after ?? "") ?? [];

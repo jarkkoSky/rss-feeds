@@ -1,4 +1,4 @@
-import type { CategoryId } from "../../shared/categories.ts";
+import type { Section } from "../../shared/sections.ts";
 import type { Listing, SourceId } from "../../shared/types.ts";
 import { kaksiKitaraa } from "./kaksikitaraa.ts";
 import { muusikoiden } from "./muusikoiden.ts";
@@ -28,9 +28,11 @@ export interface CatalogPage {
 
 export interface Catalog {
   /** The site's own categories, in reading order. A listing keeps the first one it is met in. */
-  sections: { path: string; category: CategoryId }[];
+  sections: Pick<Section, "path" | "category">[];
   /** How long to wait from the start of one round to the next. */
   every: number;
+  /** Go on to further pages in the same run until this many listings are read. One page when left out. */
+  enough?: number;
   /** `missing` tells which ids are not stored yet, for a site where reading each entry costs time. */
   read(path: string, page: number, missing: (ids: string[]) => Promise<Set<string>>): Promise<CatalogPage>;
 }

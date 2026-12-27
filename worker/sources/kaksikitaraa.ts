@@ -1,35 +1,10 @@
 import type { CategoryId } from "../../shared/categories.ts";
+import { SECTIONS } from "../../shared/sections.ts";
 import type { Condition, Listing } from "../../shared/types.ts";
 import { decodeHtml, fetchPage, textUntil } from "./fetch.ts";
 import type { CatalogEntry, CatalogPage, Entry, Reader } from "./index.ts";
 
 const SHOP = "https://www.kaksikitaraa.com";
-
-const SECTIONS: { path: string; category: CategoryId }[] = [
-  { path: "sahkokitarat", category: "electric" },
-  { path: "akustiset-kitarat", category: "acoustic" },
-  { path: "bassot", category: "bass" },
-  { path: "ukulelet", category: "instruments" },
-  { path: "kosketinsoittimet", category: "keys" },
-  { path: "vahvistimet-", category: "amps" },
-  { path: "kaapit", category: "amps" },
-  { path: "elementit", category: "amps" },
-  { path: "aktiivikaapit", category: "studio" },
-  { path: "efektit-ja-pedaalit", category: "effects" },
-  { path: "kitaramikrofonit", category: "parts" },
-  { path: "soitinten-osat", category: "parts" },
-  { path: "mikrofonit", category: "studio" },
-  { path: "mikserit-ja-tallentimet", category: "studio" },
-  { path: "kuulokkeet", category: "studio" },
-  { path: "kielet", category: "accessories" },
-  { path: "johdot", category: "accessories" },
-  { path: "soitinlaukut", category: "accessories" },
-  { path: "hihnat-ja-hihnalukot", category: "accessories" },
-  { path: "telineet-ja-jalustat", category: "accessories" },
-  { path: "plektrat", category: "accessories" },
-  { path: "tarvikkeet", category: "accessories" },
-  { path: "nostalgic-art", category: "other" },
-];
 
 /**
  * New products come from the shop's sitemap, which is small and covers every
@@ -51,7 +26,7 @@ export const kaksiKitaraa: Reader = {
     return entries;
   },
   catalog: {
-    sections: SECTIONS,
+    sections: SECTIONS.kaksikitaraa,
     every: 24 * 3600_000,
     async read(path, page) {
       const res = await fetchPage(`${SHOP}/tuoteryhma/${path}?page=${page}`);
@@ -113,7 +88,7 @@ export function parseSection(html: string): CatalogPage {
 function section(html: string): CategoryId | null {
   const crumbs = html.slice(html.indexOf('class="breadcrumbs"'));
   const paths = [...crumbs.matchAll(/href="\/tuoteryhma\/([^"?]+)"/g)].map((match) => match[1]);
-  return SECTIONS.find(({ path }) => paths.includes(path))?.category ?? null;
+  return SECTIONS.kaksikitaraa.find(({ path }) => paths.includes(path))?.category ?? null;
 }
 
 /** The shop marks every product as new for search engines, so go by its name. */
