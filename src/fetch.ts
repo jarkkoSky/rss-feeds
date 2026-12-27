@@ -1,13 +1,9 @@
-import type { RequestInitCfProperties } from "@cloudflare/workers-types";
-
 /** Returns the page, or null when it no longer exists. */
-export async function fetchPage(url: string, cf?: RequestInitCfProperties): Promise<Response | null> {
-  const init: RequestInit & { cf?: RequestInitCfProperties } = {
+export async function fetchPage(url: string): Promise<Response | null> {
+  const res = await fetch(url, {
     headers: { "User-Agent": "rss-feeds/1.0 (personal feeds)", "Accept-Language": "fi" },
     signal: AbortSignal.timeout(20_000),
-    cf,
-  };
-  const res = await fetch(url, init);
+  });
   if (res.ok) return res;
   await res.body?.cancel();
   if (res.status === 404 || res.status === 410) return null;

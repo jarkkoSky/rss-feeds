@@ -25,7 +25,7 @@ export function buildFeed(channel: Channel, list: Item[]): string {
     const html = [
       image && `<p><img src="${escape(image)}" alt=""></p>`,
       price !== null && `<p>${price} €</p>`,
-      `<p>${escape(description).replaceAll("\n", "<br>")}</p>`,
+      `<p>${escape(description)}</p>`,
     ].filter(Boolean).join("");
     return `<item>
 <title>${escape(price === null ? title : `${title} · ${price} €`)}</title>

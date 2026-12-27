@@ -32,7 +32,7 @@ select, button { font: inherit; padding: 0.4rem; width: 100%; min-width: 0; }
 </head>
 <body>
 <h1>RSS feeds</h1>
-<p>Add a feed’s address to your feed reader. Every parameter is optional, and they can be combined.</p>
+<p>Add a feed’s address to your feed reader. Every parameter is optional.</p>
 ${feeds.map(([site, feed]) => section(site, feed)).join("\n")}
 <section>
 <h2>When a feed does not work</h2>
@@ -50,10 +50,7 @@ for (const form of document.forms) {
     const query = new URLSearchParams([...new FormData(form)].filter(([, value]) => value));
     code.textContent = form.action + (query.size ? "?" + query : "");
   };
-  form.addEventListener("change", ({ target }) => {
-    if (target.value && target.dataset.not) form.elements[target.dataset.not].value = "";
-    update();
-  });
+  form.addEventListener("change", update);
   copy.addEventListener("click", async () => {
     await navigator.clipboard.writeText(code.textContent);
     copy.textContent = "Copied";
@@ -69,8 +66,6 @@ for (const form of document.forms) {
 }
 
 function section(site: string, feed: Feed): string {
-  const conflicts = (feed.conflicts ?? []).map(([one, other]) =>
-    `<p><code>${one}</code> and <code>${other}</code> cannot be used together.</p>`);
   return `<section>
 <h2>${escape(feed.title)}</h2>
 <p><code>${address(site)}</code></p>
@@ -80,14 +75,13 @@ function section(site: string, feed: Feed): string {
 <tr><th>Name</th><th>Meaning</th><th>Values</th></tr>
 ${feed.filters.map(row).join("\n")}
 </table>
-${conflicts.join("\n")}
 <h3>Examples</h3>
 <ul>
 ${feed.examples.map(({ name, query }) => `<li>${escape(name)}:<br><a href="${escape(address(site, query))}"><code>${escape(address(site, query))}</code></a></li>`).join("\n")}
 </ul>
 <h3>Make an address</h3>
 <form action="${address(site)}">
-${feed.filters.map((filter) => select(filter, feed)).join("\n")}
+${feed.filters.map(select).join("\n")}
 <button>Open the feed</button>
 </form>
 <div class="address" hidden><code></code><button type="button">Copy</button></div>
@@ -100,13 +94,9 @@ const row = ({ name, meaning, options }: Filter) =>
   }</td></tr>`;
 
 const values = (options: Option[]): string =>
-  `<ul>${options.map(({ value, name, parts }) =>
-    `<li><code>${escape(value)}</code>${name === value ? "" : ` ${escape(name)}`}${parts ? values(parts) : ""}</li>`).join("")}</ul>`;
+  `<ul>${options.map(({ value, name }) => `<li><code>${escape(value)}</code> ${escape(name)}</li>`).join("")}</ul>`;
 
-function select({ name, options }: Filter, { conflicts = [] }: Feed): string {
-  const other = conflicts.find((pair) => pair.includes(name))?.find((one) => one !== name);
-  const choice = ({ value, name }: Option, indent = "") => `<option value="${escape(value)}">${indent}${escape(name)}</option>`;
-  return `<label><code>${name}</code><select name="${name}"${other ? ` data-not="${other}"` : ""}><option value="">Everything</option>${
-    options.map((option) => choice(option) + (option.parts ?? []).map((part) => choice(part, "&nbsp;&nbsp;&nbsp;")).join("")).join("")
+const select = ({ name, options }: Filter) =>
+  `<label><code>${name}</code><select name="${name}"><option value="">Everything</option>${
+    options.map(({ value, name }) => `<option value="${escape(value)}">${escape(name)}</option>`).join("")
   }</select></label>`;
-}
