@@ -1,14 +1,12 @@
-export interface Product {
+export interface Item {
   title: string;
   /** Also the item's identity, so that a reader never shows it as new twice. */
   url: string;
   description: string;
-  /** Whole euros; null when the shop gives no price. */
+  /** Whole euros; null when no price is given. */
   price: number | null;
   image: string | null;
-  /** The shop's own categories that it is in. */
-  sections: string[];
-  /** When the shop added it, in Unix milliseconds. */
+  /** When the site added it, in Unix milliseconds. */
   added?: number;
 }
 
@@ -21,13 +19,13 @@ export interface Channel {
 export const escape = (text: string) =>
   text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]!);
 
-/** An RSS feed of the products, in the order given. */
-export function buildFeed(channel: Channel, products: Product[]): string {
-  const items = products.map(({ title, price, url, image, description, added }) => {
+/** An RSS feed of the items, in the order given. */
+export function buildFeed(channel: Channel, list: Item[]): string {
+  const items = list.map(({ title, price, url, image, description, added }) => {
     const html = [
       image && `<p><img src="${escape(image)}" alt=""></p>`,
       price !== null && `<p>${price} €</p>`,
-      `<p>${escape(description)}</p>`,
+      `<p>${escape(description).replaceAll("\n", "<br>")}</p>`,
     ].filter(Boolean).join("");
     return `<item>
 <title>${escape(price === null ? title : `${title} · ${price} €`)}</title>
