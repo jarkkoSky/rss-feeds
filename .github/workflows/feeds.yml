@@ -53,16 +53,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - name: Check that Pages is turned on
-        id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh api "repos/$GITHUB_REPOSITORY/pages" --silent; then
-            echo "on=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Turn on Pages in Settings, Pages, with GitHub Actions as the source."
-          fi
       - uses: actions/deploy-pages@v5
         id: deploy
-        if: steps.check.outputs.on
