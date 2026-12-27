@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { argv } from "node:process";
 import { listProducts, loadProduct, SHOP } from "./kaksikitaraa.ts";
+import { buildPage } from "./page.ts";
 import { buildFeed, type Product } from "./rss.ts";
 
 /** How many of the newest products to know, so that the narrower feeds fill up too. */
@@ -33,3 +34,4 @@ for (const { file, title, section } of FEEDS) {
   writeFileSync(join(folder, file), buildFeed({ title, link: `${SHOP}/`, language: "fi" }, chosen));
   console.log(`${file}: ${chosen.length} products, the newest being ${chosen[0]?.title}`);
 }
+writeFileSync(join(folder, "index.html"), buildPage(FEEDS));

@@ -18,7 +18,7 @@ export interface Channel {
   language: string;
 }
 
-const escape = (text: string) =>
+export const escape = (text: string) =>
   text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]!);
 
 /** An RSS feed of the products, in the order given. */

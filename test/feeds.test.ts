@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { listProducts, parseProduct } from "../src/kaksikitaraa.ts";
+import { buildPage } from "../src/page.ts";
 import { buildFeed, type Product } from "../src/rss.ts";
 
 // Cut down from a real product page, 2026-12-27.
@@ -58,4 +59,10 @@ test("writes products as feed items, with markup escaped", () => {
   assert.ok(first!.includes("<pubDate>Sat, 26 Dec 2026 15:08:49 GMT</pubDate>"));
   assert.ok(first!.includes("&lt;p&gt;Loud &amp;amp; clear&lt;/p&gt;"));
   assert.doesNotMatch(second!, /€|pubDate|img/);
+});
+
+test("lists the feeds on a page", () => {
+  const page = buildPage([{ file: "a.xml", title: "New & used" }]);
+  assert.ok(page.includes('<li><a href="a.xml">New &amp; used</a></li>'));
+  assert.ok(page.includes('title="New &amp; used" href="a.xml">'));
 });
