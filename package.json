@@ -4,12 +4,15 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "feeds": "mkdir -p out && node src/main.ts out",
+    "dev": "wrangler dev --test-scheduled",
+    "deploy": "wrangler deploy",
     "typecheck": "tsc",
     "test": "node --test"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@types/node": "^22.20.8",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
   }
 }

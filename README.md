@@ -1,27 +1,45 @@
 # rss-feeds
 
-Custom RSS feeds for sites that have none. GitHub Actions makes them, so there is
-no server to run.
+Custom RSS feeds for sites whose own are missing or lacking. One Cloudflare Worker
+serves them, made to fit the free plan.
 
-| Feed | Address |
-| --- | --- |
-| Kaksi Kitaraa: new products | `https://jarkkosky.github.io/rss-feeds/kaksikitaraa.xml` |
-| Kaksi Kitaraa: new electric guitars | `https://jarkkosky.github.io/rss-feeds/kaksikitaraa-electric-guitars.xml` |
+| Feed | Address | Parameters |
+| --- | --- | --- |
+| Muusikoiden.net Tori | `/sites/mnet/rss` | `category`, `province` or `location`, `type` |
+| Kaksi Kitaraa | `/sites/kaksikitaraa/rss` | `category` |
 
-[jarkkosky.github.io/rss-feeds](https://jarkkosky.github.io/rss-feeds/) lists them
-too. Add an address to any feed reader. Each feed has the 30 newest products, with
-price, picture and description.
+All parameters are optional. For example, guitars with 7 or more strings, for sale in Uusimaa:
+
+```
+/sites/mnet/rss?category=10&province=Uusimaa&type=sell
+```
+
+The Worker's front page lists every value and has a form that makes an address.
 
 ## How it works
 
-`.github/workflows/feeds.yml` looks for new products every 30 minutes, though
-GitHub can run it late. New products come from the shop's sitemap, and their
-details from the product page, which is read once. The feeds are served from
-GitHub Pages, whose source must be **GitHub Actions** in the repository settings.
-`products.json` is published with them and holds what has been read, for the next run.
+- **Muusikoiden.net**: its own RSS has no ads for subcategories, so the newest 45 ads
+  are read from Tori's list when a feed is asked for. Cloudflare keeps the pages for 15
+  minutes. The site shows some visitors a browser check instead, which is not got
+  around; the feed then answers 503.
+- **Kaksi Kitaraa**: every 10 minutes, new products are looked for in the shop's sitemap
+  and their pages read, 3 a run, to stay within the free plan's 10 ms of CPU time.
+  What has been read is kept in Workers KV. After the first deploy it takes about 2
+  hours to fill the feed, and 8 to know all of the 150 products that it goes by.
 
-GitHub pauses scheduled workflows in a public repository after 60 days without
-commits. They are turned on again under **Actions**.
+## Setting up
+
+Every push to `main` is tested and deployed by GitHub Actions. That needs a free
+[Cloudflare account](https://dash.cloudflare.com/sign-up) and two repository secrets.
+
+1. In Cloudflare, open **Workers & Pages** once. This gives the account its
+   `workers.dev` address. The page also shows your **Account ID**.
+2. [Create an API token](https://dash.cloudflare.com/?to=/:account/api-tokens) from
+   “Edit Cloudflare Workers”.
+3. In this repository, go to **Settings → Secrets and variables → Actions** and add
+   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+4. Go to **Actions → Test and deploy → Run workflow**. The log of the last step shows
+   the address.
 
 ## Developing
 
@@ -29,8 +47,10 @@ commits. They are turned on again under **Actions**.
 nvm use         # Node 22, from .nvmrc
 npm install
 npm test
-npm run feeds   # writes the feeds to out/
+npm run dev     # http://localhost:8787
 ```
 
-To add a feed for another of the shop's categories, add a line to `FEEDS` in
-`src/main.ts`. A new site needs a reader like `src/kaksikitaraa.ts`.
+To read the shop while developing, open `http://localhost:8787/__scheduled`.
+
+To add a site, describe its feed in `src/filters.ts`, write a reader like
+`src/mnet.ts`, and name it in `src/worker.ts`.
