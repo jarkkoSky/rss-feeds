@@ -16,6 +16,8 @@ export interface Filter {
 export interface Feed {
   title: string;
   about: string;
+  /** Left off the front page. */
+  unlisted?: boolean;
   filters: Filter[];
   /** Pairs of filters that cannot be used together. */
   conflicts?: [string, string][];
@@ -86,6 +88,8 @@ const TORI: Option[] = [
 export const FEEDS: Record<SiteId, Feed> = {
   mnet: {
     title: "Muusikoiden.net Tori",
+    // The site refuses Cloudflare, so this works only when run elsewhere. See docs/muusikoiden-net-rss.md.
+    unlisted: true,
     about: "The 45 newest ads. They are read from the site when the feed is asked for, at most every 15 minutes.",
     filters: [
       { name: "category", meaning: "Main category, or a subcategory of one", options: TORI },
@@ -166,7 +170,7 @@ export function readFilters(feed: Feed, search: string): Chosen {
     if (!filter) throw new BadFilter(`There is no parameter "${name}". This feed has: ${names.join(", ")}.`);
     if (OPEN.has(value)) continue;
     if (name in chosen) throw new BadFilter(`"${name}" can be given only once.`);
-    if (!nameOf(filter, value)) throw new BadFilter(`"${value}" is not a value of "${name}". The front page lists the values.`);
+    if (!nameOf(filter, value)) throw new BadFilter(`"${value}" is not a value of "${name}".${feed.unlisted ? "" : " The front page lists the values."}`);
     chosen[name] = value;
   }
   for (const [one, other] of feed.conflicts ?? [])

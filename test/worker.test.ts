@@ -41,13 +41,15 @@ test("the page lists every parameter and value, and its examples work", () => {
     assert.ok(page.includes(`<option value="${value}">`), value);
     parts.forEach(check);
   };
+  assert.doesNotMatch(page, /mnet|muusikoiden/i); // Unlisted.
   for (const [site, feed] of Object.entries(FEEDS)) {
+    for (const { query } of feed.examples) readFilters(feed, query);
+    if (feed.unlisted) continue;
     assert.ok(page.includes(`<form action="/sites/${site}/rss">`));
     for (const filter of feed.filters) {
       assert.ok(page.includes(`<td><code>${filter.name}</code></td>`));
       filter.options.forEach(check);
     }
-    for (const { query } of feed.examples) readFilters(feed, query);
   }
 });
 

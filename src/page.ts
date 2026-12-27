@@ -5,7 +5,7 @@ const address = (site: string, query = "") => `/sites/${site}/rss${query && `?${
 
 /** The front page: the feeds, what they accept, and a form that makes an address. */
 export function buildPage(): string {
-  const feeds = Object.entries(FEEDS);
+  const feeds = Object.entries(FEEDS).filter(([, { unlisted }]) => !unlisted);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
