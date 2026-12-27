@@ -1,4 +1,4 @@
-name: Kaksi Kitaraa feed
+name: Update the feeds
 
 on:
   schedule:
@@ -8,15 +8,15 @@ on:
 permissions:
   contents: write
 
-concurrency: feed
+concurrency: feeds
 
 jobs:
-  feed:
+  feeds:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      # The feeds have a branch of their own, so that updating them does not deploy the app.
+      # The feeds have a branch of their own, to keep their updates out of main.
       - uses: actions/checkout@v7
         with:
           ref: feed
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - run: node scripts/kaksikitaraa-feed.ts feed
+      - run: node src/main.ts feed
       - name: Save the feeds if they changed
         working-directory: feed
         run: |

@@ -1,19 +1,34 @@
-import type { Listing } from "../shared/types.ts";
+export interface Product {
+  title: string;
+  /** Also the item's identity, so that a reader never shows it as new twice. */
+  url: string;
+  description: string;
+  /** Whole euros; null when the shop gives no price. */
+  price: number | null;
+  image: string | null;
+  /** The shop's own categories that it is in. */
+  sections: string[];
+  /** When the shop added it, in Unix milliseconds. */
+  added?: number;
+}
 
-export type Product = Listing & { added?: number };
+export interface Channel {
+  title: string;
+  link: string;
+  language: string;
+}
 
 const escape = (text: string) =>
   text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]!);
 
-/** An RSS feed of the shop's products, in the order given. */
-export function buildFeed(title: string, products: Product[]): string {
+/** An RSS feed of the products, in the order given. */
+export function buildFeed(channel: Channel, products: Product[]): string {
   const items = products.map(({ title, price, url, image, description, added }) => {
     const html = [
       image && `<p><img src="${escape(image)}" alt=""></p>`,
       price !== null && `<p>${price} €</p>`,
       `<p>${escape(description)}</p>`,
     ].filter(Boolean).join("");
-    // The address is the item's identity, so that a reader never shows it as new twice.
     return `<item>
 <title>${escape(price === null ? title : `${title} · ${price} €`)}</title>
 <link>${escape(url)}</link>
@@ -24,10 +39,10 @@ export function buildFeed(title: string, products: Product[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
 <channel>
-<title>${escape(title)}</title>
-<link>https://www.kaksikitaraa.com/</link>
-<description>The newest products in the shop, collected by Hakuvahti.</description>
-<language>fi</language>
+<title>${escape(channel.title)}</title>
+<link>${escape(channel.link)}</link>
+<description>${escape(channel.title)}</description>
+<language>${channel.language}</language>
 ${items.join("\n")}
 </channel>
 </rss>
