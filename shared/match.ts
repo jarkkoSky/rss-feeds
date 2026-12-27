@@ -33,6 +33,8 @@ export function compileWatch(watch: WatchInput): (item: Item, text?: string) => 
   const excluded = phrases(watch.exclude);
   return (item, text = searchText(item)) => {
     if (watch.sources.length > 0 && !watch.sources.includes(item.source)) return false;
+    if (watch.category && item.category !== watch.category) return false;
+    if (watch.section && item.section !== watch.section) return false;
     if (item.kind === "buy" && !watch.include_wanted) return false;
     // Listings that do not state a condition or price stay in: a missed item is
     // worse than one extra notification.

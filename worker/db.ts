@@ -29,18 +29,18 @@ export async function listWatches(db: D1Database, activeOnly = false): Promise<W
 
 const watchValues = (w: WatchInput) => [
   w.name, w.keywords, w.exclude, w.min_price, w.max_price,
-  JSON.stringify(w.sources), w.condition, w.include_wanted ? 1 : 0, w.active ? 1 : 0,
+  JSON.stringify(w.sources), w.category, w.section, w.condition, w.include_wanted ? 1 : 0, w.active ? 1 : 0,
 ];
 
 export async function saveWatch(db: D1Database, input: WatchInput, id?: number): Promise<Watch | null> {
   const row = id === undefined
     ? await db.prepare(
-        `INSERT INTO watches (name, keywords, exclude, min_price, max_price, sources, condition, include_wanted, active, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+        `INSERT INTO watches (name, keywords, exclude, min_price, max_price, sources, category, section, condition, include_wanted, active, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
       ).bind(...watchValues(input), Date.now()).first<WatchRow>()
     : await db.prepare(
         `UPDATE watches SET name = ?, keywords = ?, exclude = ?, min_price = ?, max_price = ?, sources = ?,
-         condition = ?, include_wanted = ?, active = ? WHERE id = ? RETURNING *`,
+         category = ?, section = ?, condition = ?, include_wanted = ?, active = ? WHERE id = ? RETURNING *`,
       ).bind(...watchValues(input), id).first<WatchRow>();
   if (!row) return null;
 
@@ -49,7 +49,7 @@ export async function saveWatch(db: D1Database, input: WatchInput, id?: number):
   // A hit that is still waiting to be pushed keeps its place in the queue.
   const watch = toWatch(row);
   const matches = compileWatch(watch);
-  const found = (await recentItems(db)).filter((item) => matches(item));
+  const found = (await recentItems(db, watch)).filter((item) => matches(item));
   const keys = JSON.stringify(found.map((item) => [item.source, item.id, item.first_seen]));
   await db.batch([
     db.prepare(
@@ -65,9 +65,12 @@ export async function saveWatch(db: D1Database, input: WatchInput, id?: number):
   return watch;
 }
 
-export async function recentItems(db: D1Database, limit = 400): Promise<Item[]> {
-  const { results } = await db
-    .prepare("SELECT * FROM items WHERE available = 1 ORDER BY first_seen DESC LIMIT ?").bind(limit).all<ItemRow>();
+/** The latest listings of the watch's category, to try the watch on. */
+export async function recentItems(db: D1Database, { category, section }: WatchInput, limit = 400): Promise<Item[]> {
+  const { results } = await db.prepare(
+    `SELECT * FROM items WHERE available = 1 AND ?1 IN ('', category) AND ?2 IN ('', section)
+     ORDER BY first_seen DESC LIMIT ?3`,
+  ).bind(category, section, limit).all<ItemRow>();
   return results.map(toItem);
 }
 
@@ -106,15 +109,6 @@ export async function browse(
   const items = results.slice(0, PAGE).map(toItem);
   const last = items.at(-1);
   return { items, next: results.length > PAGE && last ? `${last.first_seen}:${last.id}` : null };
-}
-
-/** Which of these are not stored, or are stored without a category or as gone. */
-export async function incompleteIds(db: D1Database, source: SourceId, ids: string[]): Promise<Set<string>> {
-  const { results } = await db.prepare(
-    `SELECT value AS id FROM json_each(?2) WHERE value NOT IN
-     (SELECT id FROM items WHERE source = ?1 AND section IS NOT NULL AND available = 1)`,
-  ).bind(source, JSON.stringify(ids)).all<{ id: string }>();
-  return new Set(results.map((row) => row.id));
 }
 
 /** Takes products off the list once the shop no longer has them. */
@@ -161,10 +155,10 @@ export async function storeItems(
   if (items.length > 0)
     statements.push(
       db.prepare(
-        `INSERT INTO items (source, id, title, description, price, kind, condition, location, url, image, first_seen, category)
+        `INSERT INTO items (source, id, title, description, price, kind, condition, location, url, image, first_seen, category, section)
          SELECT ?1, value ->> 'id', value ->> 'title', value ->> 'description', value ->> 'price', value ->> 'kind',
                 value ->> 'condition', value ->> 'location', value ->> 'url', value ->> 'image', value ->> 'first_seen',
-                value ->> 'category'
+                value ->> 'category', value ->> 'section'
          FROM json_each(?2) WHERE true ON CONFLICT DO NOTHING`,
       ).bind(source, JSON.stringify(items)),
     );

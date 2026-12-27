@@ -70,3 +70,6 @@ export const SECTIONS: Record<SourceId, Section[]> = {
     kaksiKitaraa("nostalgic-art", "other", "Nostalgic Art"),
   ],
 };
+
+/** No two sites share a path, so it alone tells the site too. */
+export const findSection = (path: string) => Object.values(SECTIONS).flat().find((section) => section.path === path);

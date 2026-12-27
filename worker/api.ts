@@ -1,5 +1,7 @@
 import express, { type ErrorRequestHandler, type Express } from "express";
+import { CATEGORIES } from "../shared/categories.ts";
 import { compileWatch } from "../shared/match.ts";
+import { findSection } from "../shared/sections.ts";
 import { SOURCES, type Status, type WatchInput } from "../shared/types.ts";
 import { login, requireLogin } from "./auth.ts";
 import { browse, listHits, listWatches, recentItems, saveWatch, sourceStates } from "./db.ts";
@@ -23,6 +25,7 @@ function euros(value: unknown, field: string): number | null {
 }
 
 export function parseWatch(body: Record<string, unknown> = {}): WatchInput {
+  const section = findSection(text(body.section, "Subcategory", 80));
   const watch: WatchInput = {
     name: text(body.name, "Name", 80),
     keywords: text(body.keywords, "Search words", 500),
@@ -30,15 +33,17 @@ export function parseWatch(body: Record<string, unknown> = {}): WatchInput {
     min_price: euros(body.min_price, "Lowest price"),
     max_price: euros(body.max_price, "Highest price"),
     sources: SOURCES.map((s) => s.id).filter((id) => Array.isArray(body.sources) && body.sources.includes(id)),
+    category: section?.category ?? CATEGORIES.find(({ id }) => id === body.category)?.id ?? "",
+    section: section?.path ?? "",
     condition: body.condition === "new" || body.condition === "used" ? body.condition : "any",
     include_wanted: body.include_wanted === true,
     active: body.active !== false,
   };
   if (watch.min_price !== null && watch.max_price !== null && watch.min_price > watch.max_price)
     throw new BadRequest("The lowest price is above the highest price.");
-  if (!watch.keywords && watch.max_price === null && watch.min_price === null)
-    throw new BadRequest("Give at least a search word or a price.");
-  watch.name ||= watch.keywords || "Untitled watch";
+  if (!watch.keywords && !watch.category && watch.max_price === null && watch.min_price === null)
+    throw new BadRequest("Give at least a search word, a category or a price.");
+  watch.name ||= watch.keywords || section?.name || CATEGORIES.find(({ id }) => id === watch.category)?.name || "Untitled watch";
   watch.name = watch.name.slice(0, 80);
   return watch;
 }
@@ -83,8 +88,9 @@ export function createApi(env: Env): Express {
 
   // What a watch would have found among the listings already stored.
   app.post("/api/watches/preview", async (req, res) => {
-    const matches = compileWatch(parseWatch(req.body));
-    const items = await recentItems(env.DB);
+    const watch = parseWatch(req.body);
+    const matches = compileWatch(watch);
+    const items = await recentItems(env.DB, watch);
     const found = items.filter((item) => matches(item));
     res.json({ checked: items.length, found: found.length, examples: found.slice(0, 3) });
   });

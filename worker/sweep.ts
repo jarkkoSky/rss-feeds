@@ -1,5 +1,4 @@
 import type { SourceId } from "../shared/types.ts";
-import { incompleteIds } from "./db.ts";
 import type { Env } from "./env.ts";
 import type { Catalog, CatalogPage, Entry } from "./sources/index.ts";
 
@@ -37,7 +36,7 @@ export async function sweep(env: Env, source: SourceId, catalog: Catalog, latest
     await save(next);
     try {
       const page = await readPage(env, source, catalog, at, latest, now);
-      read += page.all?.ids.length ?? page.entries.length;
+      read += page.entries.length;
       if (page.more) await save(Object.assign(next, { section: at.section, page: at.page + 1 }));
     } catch (error) {
       // The next round tries this page again.
@@ -53,8 +52,7 @@ async function readPage(
   env: Env, source: SourceId, catalog: Catalog, at: Position, latest: Map<string, Entry>, now: number,
 ): Promise<CatalogPage> {
   const { path, category } = catalog.sections[at.section]!;
-  const missing = (ids: string[]) => incompleteIds(env.DB, source, ids);
-  const page = await catalog.read(path, at.page, missing);
+  const page = await catalog.read(path, at.page);
   const rows = page.entries.map((entry) => ({
     ...entry,
     available: entry.available ? 1 : 0,
@@ -69,10 +67,12 @@ async function readPage(
        FROM json_each(?2) WHERE true
        ON CONFLICT DO UPDATE SET title = excluded.title, price = excluded.price, image = excluded.image,
          available = excluded.available, section = iif(?5, excluded.section, coalesce(section, excluded.section)),
-         category = iif(?5, excluded.category, coalesce(category, excluded.category))
+         category = iif(?5, excluded.category, coalesce(category, excluded.category)),
+         first_seen = iif(?5, excluded.first_seen, first_seen)
        WHERE title <> excluded.title OR price IS NOT excluded.price OR image IS NOT excluded.image
-         OR available <> excluded.available OR section IS NULL OR category IS NULL`,
-    ).bind(source, JSON.stringify(rows), path, category, page.all ? 1 : 0),
+         OR available <> excluded.available OR section IS NULL OR category IS NULL
+         OR (?5 AND (section <> excluded.section OR first_seen <> excluded.first_seen))`,
+    ).bind(source, JSON.stringify(rows), path, category, page.covers ? 1 : 0),
     // An old ad that is renewed later is not a new find. Fresh ones are left
     // for the next `latest`, in case one appeared after this run read it.
     env.DB.prepare(
@@ -80,12 +80,12 @@ async function readPage(
        WHERE value ->> 'first_seen' < ?3 ON CONFLICT DO NOTHING`,
     ).bind(source, JSON.stringify(rows.map(({ id, first_seen }) => ({ id, first_seen }))), now - HOUR),
   ];
-  if (page.all)
+  if (page.covers)
     statements.push(
       env.DB.prepare(
-        `UPDATE items SET available = 0 WHERE source = ?1 AND section = ?2 AND available = 1 AND first_seen > ?3
-         AND id NOT IN (SELECT value FROM json_each(?4))`,
-      ).bind(source, path, page.all.since, JSON.stringify(page.all.ids)),
+        `UPDATE items SET available = 0 WHERE source = ?1 AND section = ?2 AND available = 1 AND first_seen > ?3 AND first_seen < ?4
+         AND id NOT IN (SELECT value FROM json_each(?5))`,
+      ).bind(source, path, page.covers.from, Math.min(page.covers.to, now), JSON.stringify(page.entries.map(({ id }) => id))),
     );
   await env.DB.batch(statements);
   return page;

@@ -26,6 +26,7 @@ it("reads a product page", () => {
     url: "https://www.kaksikitaraa.com/tuote/squier-x-series",
     image: "https://images.finqu.com/fb5a/img_9644.JPG?w=280&h=280",
     category: "electric",
+    section: "sahkokitarat",
   });
   expect(() => parseProduct("x", "<html></html>")).toThrow("No product name");
 });

@@ -1,16 +1,22 @@
 import { type FormEvent, useEffect, useState } from "react";
+import { CATEGORIES } from "../shared/categories.ts";
+import { findSection } from "../shared/sections.ts";
 import { SOURCES, type Item, type Watch, type WatchInput } from "../shared/types.ts";
 import { api } from "./api.ts";
+import { CategorySelect, SubcategorySelect } from "./Categories.tsx";
 import { price, siteName } from "./format.ts";
 
 const BLANK: WatchInput = {
   name: "", keywords: "", exclude: "", min_price: null, max_price: null,
-  sources: [], condition: "any", include_wanted: false, active: true,
+  sources: [], category: "", section: "", condition: "any", include_wanted: false, active: true,
 };
 
 function summary(watch: Watch): string {
   const { min_price: min, max_price: max } = watch;
+  const section = findSection(watch.section);
   return [
+    section ? [section.group, section.name].filter(Boolean).join(" › ")
+      : CATEGORIES.find(({ id }) => id === watch.category)?.name,
     watch.sources.map(siteName).join(", "),
     min !== null && max !== null ? `${price(min)} to ${price(max)}`
       : max !== null ? `up to ${price(max)}` : min !== null ? `from ${price(min)}` : "",
@@ -134,6 +140,14 @@ function Editor({ watch, close, reload }: { watch: Watch | null; close: () => vo
         <input value={form.exclude} placeholder="squier, laukku" autoCapitalize="off" autoCorrect="off"
           onChange={(event) => set({ exclude: event.target.value })} />
       </label>
+      <fieldset>
+        <legend>Category</legend>
+        <div className="stack">
+          <CategorySelect value={form.category} onChange={(category) => set({ category, section: "" })} />
+          <SubcategorySelect category={form.category} source={form.sources[0] ?? ""} value={form.section}
+            onChange={(section) => set({ section })} />
+        </div>
+      </fieldset>
       <div className="pair">
         {amount("min_price", "Lowest price")}
         {amount("max_price", "Highest price")}
@@ -154,13 +168,13 @@ function Editor({ watch, close, reload }: { watch: Watch | null; close: () => vo
         <legend>Sites</legend>
         <div className="choices">
           <label>
-            <input type="radio" name="site" checked={form.sources.length === 0} onChange={() => set({ sources: [] })} />
+            <input type="radio" name="site" checked={form.sources.length === 0} onChange={() => set({ sources: [], section: "" })} />
             <span>All</span>
           </label>
           {SOURCES.map(({ id, name }) => (
             <label key={id}>
               <input type="radio" name="site" checked={form.sources.length === 1 && form.sources[0] === id}
-                onChange={() => set({ sources: [id] })} />
+                onChange={() => set({ sources: [id], section: "" })} />
               <span>{name}</span>
             </label>
           ))}
@@ -180,8 +194,8 @@ function Editor({ watch, close, reload }: { watch: Watch | null; close: () => vo
       {preview && (
         <section className="preview" aria-live="polite">
           <p>
-            {preview.checked === 0 ? "No listings have been read yet, so there is nothing to try this on."
-              : `Matches ${preview.found} of the ${preview.checked} latest listings.`}
+            {preview.checked === 0 ? "No listings here have been read yet, so there is nothing to try this on."
+              : `Matches ${preview.found} of the ${preview.checked} latest listings${form.category ? " in this category" : ""}.`}
           </p>
           <ul>
             {preview.examples.map((item) => (

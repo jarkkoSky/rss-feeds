@@ -33,6 +33,7 @@ export async function textUntil(res: Response, end: string): Promise<string> {
 const ENTITIES: Record<string, string> = {
   amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "–", mdash: "—", euro: "€",
   auml: "ä", ouml: "ö", aring: "å", Auml: "Ä", Ouml: "Ö", Aring: "Å", eacute: "é", rsquo: "’", hellip: "…",
+  oslash: "ø", Oslash: "Ø", uuml: "ü", Uuml: "Ü", sup2: "²", frac12: "½", deg: "°", times: "×",
 };
 
 export const decodeHtml = (html: string) =>

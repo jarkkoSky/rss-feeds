@@ -39,7 +39,7 @@ function decrypt(body: Uint8Array): string {
 }
 
 const listing = (id: string, title: string, price: number | null = 500): Listing => ({
-  id, title, price, description: "", kind: "sell", condition: "used", location: "", url: `https://x.test/${id}`, image: null, category: null,
+  id, title, price, description: "", kind: "sell", condition: "used", location: "", url: `https://x.test/${id}`, image: null, category: null, section: null,
 });
 
 beforeAll(async () => {
@@ -201,7 +201,7 @@ it("sweeps a shop's sections once a day, one page per run, and hides what is gon
   expect(sent).toHaveLength(0);
 });
 
-it("learns categories from feeds, hides sold ads and does not announce renewed ones", async () => {
+it("learns categories from a list, hides sold ads and does not announce renewed ones", async () => {
   await saveWatch(env.DB, parseWatch({ keywords: "amp" }));
   const at = (minutes: number) => start + minutes * MINUTE;
   const old = { ...listing("old", "Old amp"), changed: at(-5000), available: true };
@@ -211,18 +211,14 @@ it("learns categories from feeds, hides sold ads and does not announce renewed o
   READERS.kaksikitaraa.catalog = {
     every: 0,
     sections: [{ path: "40", category: "amps" }],
-    read: async (_path, _page, missing) => {
-      const ids = feed.map((ad) => ad.id);
-      const wanted = await missing(ids);
-      return { entries: feed.filter((ad) => wanted.has(ad.id)), more: false, all: { ids, since: at(-200) } };
-    },
+    read: async () => ({ entries: feed, more: false, covers: { from: at(-200), to: Infinity } }),
   };
   listings = [listing("recent", "Recent amp")];
   await run(0);
   const shown = async () => (await browse(env.DB, { category: "amps" })).items.map((item) => item.id).sort();
   expect(await shown()).toEqual(["old", "recent"]);
 
-  feed = []; // "recent" was sold; "old" is from before the feed's window, so its absence says nothing.
+  feed = []; // "recent" was sold; "old" is from before what the page covers, so its absence says nothing.
   await run(10);
   expect(await shown()).toEqual(["old"]);
   listings = [listing("old", "Old amp"), listing("new", "New amp")];
@@ -239,11 +235,10 @@ it("reads several small sections in one run, and files a moved ad under its new 
     every: 0,
     enough: 2,
     sections: ["a", "b", "c"].map((path) => ({ path, category: "amps" as const })),
-    read: async (path, _page, missing) => {
+    read: async (path) => {
       pages.push(path);
-      const ids = path === home ? ["1"] : path === "c" ? ["2", "3"] : [];
-      const wanted = await missing(ids);
-      return { entries: [ad].filter(({ id }) => wanted.has(id)), more: false, all: { ids, since: 0 } };
+      const entries = path === home ? [ad] : path === "c" ? [{ ...ad, id: "2" }, { ...ad, id: "3" }] : [];
+      return { entries, more: false, covers: { from: 0, to: Infinity } };
     },
   };
   listings = [listing("9", "Something")];
@@ -267,4 +262,49 @@ it("browses by site, category and words, page by page", async () => {
   expect(second.next).toBeNull();
   expect((await browse(env.DB, { category: "amps", source: "kaksikitaraa" })).items).toHaveLength(30);
   expect((await browse(env.DB, { source: "muusikoiden" })).items).toHaveLength(0);
+});
+
+it("hides an ad only when the page that should have it does not", async () => {
+  const ad = (id: string, age: number) => ({ ...listing(id, `Amp ${id}`), changed: start - age * 60 * MINUTE, available: true });
+  let pages = [[ad("1", 10), ad("2", 20)], [ad("3", 30), ad("4", 40)]];
+  READERS.kaksikitaraa.complete = false;
+  READERS.kaksikitaraa.catalog = {
+    every: 0,
+    sections: [{ path: "a", category: "amps" }],
+    read: async (_path, page) => {
+      const entries = pages[page - 1]!;
+      return {
+        entries,
+        more: page < pages.length,
+        covers: { from: page < pages.length ? entries.at(-1)!.changed : 0, to: page === 1 ? Infinity : entries[0]!.changed },
+      };
+    },
+  };
+  listings = [listing("9", "Something")];
+  const shown = async () => (await browse(env.DB, { section: "a" })).items.map((item) => item.id);
+  await run(0);
+  await run(10);
+  expect(await shown()).toEqual(["1", "2", "3", "4"]);
+
+  // 1 was sold and 4 renewed, which moves it to the top.
+  pages = [[ad("4", 5), ad("2", 20)], [ad("3", 30)]];
+  await run(20);
+  expect(await shown()).toEqual(["4", "2", "3"]);
+  await run(30);
+  expect(await shown()).toEqual(["4", "2", "3"]);
+});
+
+it("alerts for a subcategory without any search words", async () => {
+  expect(() => parseWatch({})).toThrow("search word");
+  const watch = await saveWatch(env.DB, parseWatch({ section: "10", category: "bass" }));
+  expect(watch).toMatchObject({ name: "7+-kieliset", category: "electric", section: "10" });
+  listings = [listing("0", "Something")];
+  await run(0);
+  listings = [
+    { ...listing("1", "Seven strings"), category: "electric", section: "10" },
+    { ...listing("2", "Six strings"), category: "electric", section: "12" },
+    listing("3", "Not known yet"),
+  ];
+  await run(10);
+  expect(sent.map((_, n) => notice(n).title)).toEqual(["Seven strings · 500 €"]);
 });

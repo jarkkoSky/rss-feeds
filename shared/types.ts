@@ -22,6 +22,8 @@ export interface Listing {
   url: string;
   image: string | null;
   category: CategoryId | null;
+  /** The site's own category, a path in shared/sections.ts. */
+  section: string | null;
 }
 
 export interface Item extends Listing {
@@ -45,6 +47,9 @@ export interface WatchInput {
   max_price: number | null;
   /** Empty means every site. */
   sources: SourceId[];
+  /** Empty means every category, and likewise for the site's own subcategory. */
+  category: CategoryId | "";
+  section: string;
   condition: "any" | "new" | "used";
   include_wanted: boolean;
   active: boolean;

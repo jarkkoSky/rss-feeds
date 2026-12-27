@@ -5,13 +5,15 @@ import { muusikoiden } from "./muusikoiden.ts";
 
 export interface Entry {
   id: string;
-  /** Reads the details, which is only done for new entries. Null if it is already gone. */
   /** When it was listed or last changed, if the site says so. */
   changed?: number;
+  /** Reads the details, which is only done for new entries. Null if it is already gone. */
   load(): Listing | null | Promise<Listing | null>;
 }
 
-export type CatalogEntry = Omit<Listing, "category"> & {
+export type CatalogEntry = Omit<Listing, "category" | "section"> & {
+  /** Only when the page itself tells it. */
+  section?: string | null;
   available: boolean;
   changed?: number;
 };
@@ -20,10 +22,10 @@ export interface CatalogPage {
   entries: CatalogEntry[];
   more: boolean;
   /**
-   * For a list of everything from `since` on: all of its ids. Newer listings
-   * of the section that are not among them have been removed from the site.
+   * For a list in order of `changed`: the times that this page covers. Listings of
+   * the section from between them that are not on the page are gone from the site.
    */
-  all?: { ids: string[]; since: number };
+  covers?: { from: number; to: number };
 }
 
 export interface Catalog {
@@ -33,8 +35,7 @@ export interface Catalog {
   every: number;
   /** Go on to further pages in the same run until this many listings are read. One page when left out. */
   enough?: number;
-  /** `missing` tells which ids are not stored yet, for a site where reading each entry costs time. */
-  read(path: string, page: number, missing: (ids: string[]) => Promise<Set<string>>): Promise<CatalogPage>;
+  read(path: string, page: number): Promise<CatalogPage>;
 }
 
 export interface Reader {

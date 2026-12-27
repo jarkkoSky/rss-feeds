@@ -1,4 +1,3 @@
-import type { CategoryId } from "../../shared/categories.ts";
 import { SECTIONS } from "../../shared/sections.ts";
 import type { Condition, Listing } from "../../shared/types.ts";
 import { decodeHtml, fetchPage, textUntil } from "./fetch.ts";
@@ -54,7 +53,7 @@ export function parseProduct(id: string, html: string): Listing {
     condition: condition(`${title} ${id}`),
     location: "Tampere",
     url: `${SHOP}/tuote/${id}`,
-    category: section(html),
+    ...section(html),
     image: meta(html, "og:image").replace(/\?.*$/, "?w=280&h=280") || null,
   };
 }
@@ -85,10 +84,11 @@ export function parseSection(html: string): CatalogPage {
 }
 
 /** The category comes from the breadcrumbs above the product name. */
-function section(html: string): CategoryId | null {
+function section(html: string): Pick<Listing, "category" | "section"> {
   const crumbs = html.slice(html.indexOf('class="breadcrumbs"'));
   const paths = [...crumbs.matchAll(/href="\/tuoteryhma\/([^"?]+)"/g)].map((match) => match[1]);
-  return SECTIONS.kaksikitaraa.find(({ path }) => paths.includes(path))?.category ?? null;
+  const found = SECTIONS.kaksikitaraa.find(({ path }) => paths.includes(path));
+  return { category: found?.category ?? null, section: found?.path ?? null };
 }
 
 /** The shop marks every product as new for search engines, so go by its name. */

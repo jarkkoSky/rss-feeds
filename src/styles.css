@@ -64,6 +64,7 @@ nav button[aria-current] { color: var(--accent); box-shadow: inset 0 3px 0 var(-
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 0.75rem; }
 .filters input, .filters .wide { grid-column: 1 / -1; }
 select { text-overflow: ellipsis; }
+.stack { display: grid; gap: 0.6rem; }
 .more { width: 100%; margin-top: 1rem; }
 
 .finds li, .watches li, .sites li { border-bottom: 1px solid var(--line); }
