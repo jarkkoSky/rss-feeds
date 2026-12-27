@@ -4,7 +4,7 @@ import type { Item, WatchInput } from "../shared/types.ts";
 
 const item = (change: Partial<Item> = {}): Item => ({
   source: "kaksikitaraa", id: "1", title: "Fender Telecaster 1998", description: "Hyvä sähkökitara, laukku mukana",
-  price: 700, kind: "sell", condition: "used", location: "Tampere", url: "", image: null, first_seen: 0, ...change,
+  price: 700, kind: "sell", condition: "used", location: "Tampere", url: "", image: null, first_seen: 0, category: null, available: true, ...change,
 });
 const watch = (change: Partial<WatchInput> = {}): WatchInput => ({
   name: "", keywords: "", exclude: "", min_price: null, max_price: null, sources: [], condition: "any",

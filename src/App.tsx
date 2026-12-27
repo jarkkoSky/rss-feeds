@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Hit, Status, Watch } from "../shared/types.ts";
 import { ApiError, api } from "./api.ts";
+import { Browse } from "./Browse.tsx";
 import { Finds } from "./Finds.tsx";
 import { Login } from "./Login.tsx";
 import { refresh } from "./push.ts";
 import { Settings } from "./Settings.tsx";
 import { Watches } from "./Watches.tsx";
 
-const VIEWS = { finds: "Finds", watches: "Watches", settings: "Settings" } as const;
+const VIEWS = { finds: "Finds", browse: "Browse", watches: "Watches", settings: "Settings" } as const;
 type View = keyof typeof VIEWS;
 
 const readLocation = (url: string): { view: View; hit: string | null } => {
   const params = new URL(url).searchParams;
   const view = params.get("view");
-  return { view: view === "watches" || view === "settings" ? view : "finds", hit: params.get("hit") };
+  return { view: view && view in VIEWS ? (view as View) : "finds", hit: params.get("hit") };
 };
 
 export function App() {
@@ -73,6 +74,7 @@ export function App() {
         )}
         {!data && !error && <p className="quiet loading">Loading…</p>}
         {data && view === "finds" && <Finds {...data} highlight={hit} go={go} />}
+        {data && view === "browse" && <Browse />}
         {data && view === "watches" && <Watches watches={data.watches} reload={load} />}
         {data && view === "settings" && <Settings status={data.status} reload={load} />}
       </main>

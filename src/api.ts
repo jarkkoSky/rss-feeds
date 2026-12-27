@@ -1,4 +1,4 @@
-import type { Hit, Item, Status, Watch, WatchInput } from "../shared/types.ts";
+import type { Hit, Item, ItemPage, Status, Watch, WatchInput } from "../shared/types.ts";
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -26,6 +26,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 export const api = {
   login: (password: string) => call<void>("POST", "/login", { password }),
   hits: () => call<Hit[]>("GET", "/hits"),
+  items: (filter: Record<string, string>) => call<ItemPage>("GET", `/items?${new URLSearchParams(filter)}`),
   watches: () => call<Watch[]>("GET", "/watches"),
   status: () => call<Status>("GET", "/status"),
   saveWatch: (watch: WatchInput, id?: number) =>

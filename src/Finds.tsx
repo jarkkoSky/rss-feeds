@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Hit, Status, Watch } from "../shared/types.ts";
-import { ago, price, siteName } from "./format.ts";
+import { Listing } from "./Listing.tsx";
 
 interface Props {
   hits: Hit[];
@@ -43,19 +43,9 @@ export function Finds({ hits, watches, status, highlight, go }: Props) {
           const chosen = key === highlight;
           return (
             <li key={key} ref={chosen ? target : undefined} className={chosen ? "chosen" : undefined}>
-              <a href={hit.url} target="_blank" rel="noreferrer">
-                {hit.image
-                  ? <img src={hit.image} alt="" loading="lazy" referrerPolicy="no-referrer" />
-                  : <span className="noimage" aria-hidden="true" />}
-                <span className="what">
-                  <strong>{hit.title}</strong>
-                  <span className="price">{hit.kind === "buy" ? "Wanted" : price(hit.price)}</span>
-                  <span className="quiet">
-                    {[siteName(hit.source), hit.location, ago(hit.first_seen)].filter(Boolean).join(" · ")}
-                  </span>
-                  <span className="quiet">For {hit.watches.join(", ")}</span>
-                </span>
-              </a>
+              <Listing item={hit}>
+                <span className="quiet">For {hit.watches.join(", ")}</span>
+              </Listing>
             </li>
           );
         })}

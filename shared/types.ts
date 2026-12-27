@@ -1,3 +1,5 @@
+import type { CategoryId } from "./categories.ts";
+
 /** Adding a site: name it here, then write its reader in worker/sources. */
 export type SourceId = "muusikoiden" | "kaksikitaraa";
 export type Kind = "sell" | "buy" | "other";
@@ -19,11 +21,20 @@ export interface Listing {
   location: string;
   url: string;
   image: string | null;
+  category: CategoryId | null;
 }
 
 export interface Item extends Listing {
   source: SourceId;
   first_seen: number;
+  /** False when it is sold out or no longer listed. */
+  available: boolean;
+}
+
+export interface ItemPage {
+  items: Item[];
+  /** Pass this back to get the next page; null on the last one. */
+  next: string | null;
 }
 
 export interface WatchInput {

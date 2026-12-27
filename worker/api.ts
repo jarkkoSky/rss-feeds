@@ -2,7 +2,7 @@ import express, { type ErrorRequestHandler, type Express } from "express";
 import { compileWatch } from "../shared/match.ts";
 import { SOURCES, type Status, type WatchInput } from "../shared/types.ts";
 import { login, requireLogin } from "./auth.ts";
-import { listHits, listWatches, recentItems, saveWatch, sourceStates } from "./db.ts";
+import { browse, listHits, listWatches, recentItems, saveWatch, sourceStates } from "./db.ts";
 import type { Env } from "./env.ts";
 import { sendToAll } from "./push.ts";
 import { saveOrigin, vapidKeys } from "./settings.ts";
@@ -67,6 +67,13 @@ export function createApi(env: Env): Express {
   app.use("/api", requireLogin(env));
 
   app.get("/api/hits", async (_req, res) => void res.json(await listHits(env.DB)));
+
+  app.get("/api/items", async (req, res) => {
+    const param = (name: string) => (typeof req.query[name] === "string" ? req.query[name].slice(0, 200) : undefined);
+    res.json(await browse(env.DB, {
+      source: param("source"), category: param("category"), search: param("search"), after: param("after"),
+    }));
+  });
 
   app.get("/api/watches", async (_req, res) => void res.json(await listWatches(env.DB)));
 

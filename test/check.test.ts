@@ -1,10 +1,10 @@
 import { createDecipheriv, createECDH, hkdfSync, randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { getPlatformProxy } from "wrangler";
 import { parseWatch } from "../worker/api.ts";
 import { checkSource } from "../worker/check.ts";
-import { listHits, saveWatch } from "../worker/db.ts";
+import { browse, listHits, saveWatch } from "../worker/db.ts";
 import { saveOrigin } from "../worker/settings.ts";
 import type { Env } from "../worker/env.ts";
 import { READERS } from "../worker/sources/index.ts";
@@ -39,19 +39,20 @@ function decrypt(body: Uint8Array): string {
 }
 
 const listing = (id: string, title: string, price: number | null = 500): Listing => ({
-  id, title, price, description: "", kind: "sell", condition: "used", location: "", url: `https://x.test/${id}`, image: null,
+  id, title, price, description: "", kind: "sell", condition: "used", location: "", url: `https://x.test/${id}`, image: null, category: null,
 });
 
 beforeAll(async () => {
   proxy = await getPlatformProxy<Env>({ persist: false });
   env = { DB: proxy.env.DB, PASSWORD: "x" };
-  for (const sql of readFileSync("migrations/0001_init.sql", "utf8").replace(/--.*$/gm, "").split(";"))
-    if (sql.trim()) await env.DB.prepare(sql).run();
+  for (const file of readdirSync("migrations").sort())
+    for (const sql of readFileSync(`migrations/${file}`, "utf8").replace(/--.*$/gm, "").split(";"))
+      if (sql.trim()) await env.DB.prepare(sql).run();
 });
 afterAll(() => proxy.dispose());
 
 beforeEach(async () => {
-  for (const table of ["matches", "items", "seen", "watches", "subscriptions", "source_state"])
+  for (const table of ["matches", "items", "seen", "watches", "subscriptions", "source_state", "settings"])
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   await env.DB.prepare("INSERT INTO subscriptions VALUES ('https://push.test/phone', ?, ?, 0)")
     .bind(phoneKey.toString("base64url"), auth.toString("base64url")).run();
@@ -61,6 +62,8 @@ beforeEach(async () => {
   pushStatus = 201;
   READERS.kaksikitaraa = {
     perRun: 3,
+    complete: true,
+    catalog: { sections: [{ path: "all", category: "other" }], every: 0, read: async () => ({ entries: [], more: false }) },
     latest: async () => listings.map((entry) => ({
       id: entry.id,
       load: () => {
@@ -169,4 +172,73 @@ it("reports a site that keeps failing, once, and then asks it less often", async
   expect(latest).toHaveBeenCalledTimes(7);
   expect(sent).toHaveLength(1);
   expect(notice().title).toBe("Kaksi Kitaraa checks are failing");
+});
+
+it("sweeps a shop's sections once a day, one page per run, and hides what is gone", async () => {
+  const pages: string[] = [];
+  const entry = (id: string, price: number, available = true) => ({ ...listing(id, `Item ${id}`, price), available });
+  listings = [listing("1", "Item 1"), listing("2", "Item 2"), listing("3", "Item 3"), listing("4", "Item 4")];
+  READERS.kaksikitaraa.catalog = {
+    every: 24 * 60 * MINUTE,
+    sections: [{ path: "guitars", category: "electric" }, { path: "left", category: "other" }],
+    read: async (path, page) => {
+      pages.push(`${path} ${page}`);
+      if (path === "left") return { entries: [entry("1", 90)], more: false };
+      return page === 1 ? { entries: [entry("1", 100), entry("2", 200, false)], more: true } : { entries: [entry("3", 300)], more: false };
+    },
+  };
+  for (let n = 0; n < 8; n++) await run(n * 10);
+  expect(pages).toEqual(["guitars 1", "guitars 2", "left 1"]);
+  const shown = async () => (await browse(env.DB, { category: "electric" })).items.map((item) => [item.id, item.price]);
+  expect(await shown()).toEqual(expect.arrayContaining([["1", 90], ["3", 300]]));
+  expect(await shown()).toHaveLength(2); // 2 is sold out; 4 has no category yet.
+
+  listings = listings.slice(1);
+  await run(100);
+  expect(await shown()).toEqual([["3", 300]]);
+  await run(24 * 60 + 10);
+  expect(pages).toHaveLength(4);
+  expect(sent).toHaveLength(0);
+});
+
+it("learns categories from feeds, hides sold ads and does not announce renewed ones", async () => {
+  await saveWatch(env.DB, parseWatch({ keywords: "amp" }));
+  const at = (minutes: number) => start + minutes * MINUTE;
+  const old = { ...listing("old", "Old amp"), changed: at(-5000), available: true };
+  const recent = { ...listing("recent", "Recent amp"), changed: at(-100), available: true };
+  let feed = [old, recent];
+  READERS.kaksikitaraa.complete = false;
+  READERS.kaksikitaraa.catalog = {
+    every: 0,
+    sections: [{ path: "40", category: "amps" }],
+    read: async (_path, _page, missing) => {
+      const ids = feed.map((ad) => ad.id);
+      const wanted = await missing(ids);
+      return { entries: feed.filter((ad) => wanted.has(ad.id)), more: false, all: { ids, since: at(-200) } };
+    },
+  };
+  listings = [listing("recent", "Recent amp")];
+  await run(0);
+  const shown = async () => (await browse(env.DB, { category: "amps" })).items.map((item) => item.id).sort();
+  expect(await shown()).toEqual(["old", "recent"]);
+
+  feed = []; // "recent" was sold; "old" is from before the feed's window, so its absence says nothing.
+  await run(10);
+  expect(await shown()).toEqual(["old"]);
+  listings = [listing("old", "Old amp"), listing("new", "New amp")];
+  await run(20);
+  expect(sent.map((_, n) => notice(n).title)).toEqual(["New amp · 500 €"]);
+});
+
+it("browses by site, category and words, page by page", async () => {
+  await run(0);
+  READERS.kaksikitaraa.perRun = 200;
+  listings = Array.from({ length: 60 }, (_, n) => ({ ...listing(`${n}`, `Amp ${n} 100%`), category: n % 2 ? "amps" as const : null }));
+  await run(10);
+  const first = await browse(env.DB, { search: "amp 100%" });
+  const second = await browse(env.DB, { search: "amp 100%", after: first.next! });
+  expect(new Set([...first.items, ...second.items].map((item) => item.id)).size).toBe(60);
+  expect(second.next).toBeNull();
+  expect((await browse(env.DB, { category: "amps", source: "kaksikitaraa" })).items).toHaveLength(30);
+  expect((await browse(env.DB, { source: "muusikoiden" })).items).toHaveLength(0);
 });

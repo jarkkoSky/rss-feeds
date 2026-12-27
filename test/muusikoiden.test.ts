@@ -22,6 +22,8 @@ it("reads ads from the feed, oldest first", async () => {
     location: "Tampere",
     url: "https://muusikoiden.net/tori/ilmoitus/12",
     image: null,
+    category: null,
   });
+  expect(entries[1]!.changed).toBe(Date.UTC(2026, 11, 27, 10, 29, 45));
   expect(await entries[0]!.load()).toMatchObject({ kind: "buy", price: null, location: "Oulu" });
 });
