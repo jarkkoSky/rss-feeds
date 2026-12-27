@@ -38,6 +38,7 @@ Changing `APP_PASSWORD` and deploying again signs every device out.
 ## Developing
 
 ```sh
+nvm use            # Node 22, from .nvmrc
 npm install
 echo 'PASSWORD=dev' > .dev.vars
 npm run db:local
