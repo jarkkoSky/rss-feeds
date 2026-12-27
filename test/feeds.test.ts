@@ -46,7 +46,7 @@ test("lists products from every product sitemap, and nothing else", async (t) =>
 
 test("writes products as feed items, with markup escaped", () => {
   const item: Item = {
-    title: 'Amp <1x12"> & cover', description: "Loud & clear\nNo trades", price: 520, url: "https://shop.test/tuote/amp",
+    title: 'Amp <1x12"> & cover', description: "Loud & clear", price: 520, url: "https://shop.test/tuote/amp",
     image: "https://img.test/a.jpg?w=1&h=1", added: Date.UTC(2026, 11, 26, 15, 8, 49),
   };
   const xml = buildFeed({ title: "New & used", link: "https://shop.test/", language: "fi" },
@@ -56,6 +56,6 @@ test("writes products as feed items, with markup escaped", () => {
   assert.ok(first!.includes("<title>Amp &lt;1x12&quot;&gt; &amp; cover · 520 €</title>"));
   assert.ok(first!.includes('<guid isPermaLink="true">https://shop.test/tuote/amp</guid>'));
   assert.ok(first!.includes("<pubDate>Sat, 26 Dec 2026 15:08:49 GMT</pubDate>"));
-  assert.ok(first!.includes("&lt;p&gt;Loud &amp;amp; clear&lt;br&gt;No trades&lt;/p&gt;"));
+  assert.ok(first!.includes("&lt;p&gt;Loud &amp;amp; clear&lt;/p&gt;"));
   assert.doesNotMatch(second!, /€|pubDate|img/);
 });

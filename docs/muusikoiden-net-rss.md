@@ -54,5 +54,4 @@ and its text and price in the description.
 - Subscribe to its main category, and filter by words in the title or text in a feed
   reader that can. For 7-string guitars: `category=8` and words like "7-kielinen",
   "7-string" and "seiska". Ads that give only the model, such as "Esp LTD SC-607", are missed.
-- Run this project on a home connection, and use `/sites/mnet/rss?category=10`.
 - Ask the site to fix the subcategories: <https://muusikoiden.net/extra/palaute.php>.

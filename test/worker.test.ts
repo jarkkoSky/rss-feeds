@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
-import { FEEDS, type Option, readFilters, titleFor } from "../src/filters.ts";
+import { FEEDS, readFilters, titleFor } from "../src/filters.ts";
 import { checkShop } from "../src/kaksikitaraa.ts";
 import { buildPage } from "../src/page.ts";
 import { answer, type Env } from "../src/worker.ts";
@@ -21,35 +21,29 @@ function fakeStore(value: string | null = null) {
 const get = (path: string, env = fakeStore(), method = "GET") => answer({ method, url: `https://feeds.test${path}` }, env);
 
 test("reads filters, and says what is wrong with them", () => {
-  const read = (search: string) => readFilters(FEEDS.mnet, search);
+  const feed = FEEDS.kaksikitaraa;
+  const read = (search: string) => readFilters(feed, search);
   assert.deepEqual(read(""), {});
-  assert.deepEqual(read("?category=10&province=P%C3%A4ij%C3%A4t-H%C3%A4me&type=sell"),
-    { category: "10", province: "Päijät-Häme", type: "sell" });
-  // As copied from Tori: its own encoding, and its values for "everything".
-  assert.deepEqual(read("?category=0&location=all&province=P%E4ij%E4t-H%E4me&type=all"), { province: "Päijät-Häme" });
+  assert.deepEqual(read("?category="), {});
+  assert.deepEqual(read("?category=bassot"), { category: "bassot" });
   assert.throws(() => read("?category=999"), /"999" is not a value of "category"/);
-  assert.throws(() => read("?categry=10"), /no parameter "categry"/);
-  assert.throws(() => read("?type=sell&type=buy"), /only once/);
-  assert.throws(() => read("?province=Uusimaa&location=suomi"), /cannot be used together/);
-  assert.equal(titleFor(FEEDS.mnet, read("?type=sell&category=10")), "Muusikoiden.net Tori: Sähkökitarat › 7+-kieliset, Myydään");
+  assert.throws(() => read("?categry=bassot"), /no parameter "categry"/);
+  assert.throws(() => read("?category=bassot&category=kielet"), /only once/);
+  assert.equal(titleFor(feed, read("?category=bassot")), "Kaksi Kitaraa: Bassot");
 });
 
 test("the page lists every parameter and value, and its examples work", () => {
   const page = buildPage();
-  const check = ({ value, parts = [] }: Option) => {
-    assert.ok(page.includes(`<li><code>${value}</code>`), value);
-    assert.ok(page.includes(`<option value="${value}">`), value);
-    parts.forEach(check);
-  };
-  assert.doesNotMatch(page, /mnet|muusikoiden/i); // Unlisted.
   for (const [site, feed] of Object.entries(FEEDS)) {
-    for (const { query } of feed.examples) readFilters(feed, query);
-    if (feed.unlisted) continue;
     assert.ok(page.includes(`<form action="/sites/${site}/rss">`));
-    for (const filter of feed.filters) {
-      assert.ok(page.includes(`<td><code>${filter.name}</code></td>`));
-      filter.options.forEach(check);
+    for (const { name, options } of feed.filters) {
+      assert.ok(page.includes(`<td><code>${name}</code></td>`));
+      for (const { value } of options) {
+        assert.ok(page.includes(`<li><code>${value}</code>`), value);
+        assert.ok(page.includes(`<option value="${value}">`), value);
+      }
     }
+    for (const { query } of feed.examples) readFilters(feed, query);
   }
 });
 
@@ -67,14 +61,12 @@ test("serves the shop's feed from the store", async () => {
 
 test("answers with an error, never an empty feed, when something is wrong", async (t) => {
   t.mock.method(console, "error", () => {});
-  t.mock.method(globalThis, "fetch", async () => new Response("<title>Tarkistetaan selainta</title>"));
-  const mnet = await get("/sites/mnet/rss?category=10");
-  assert.equal(mnet.status, 503);
-  assert.ok(mnet.headers.get("Retry-After"));
-  assert.equal((await get("/sites/kaksikitaraa/rss")).status, 503); // Before the first run.
-  assert.equal((await get("/sites/mnet/rss?category=999")).status, 400);
+  const early = await get("/sites/kaksikitaraa/rss"); // Before the first run.
+  assert.equal(early.status, 503);
+  assert.ok(early.headers.get("Retry-After"));
+  assert.equal((await get("/sites/kaksikitaraa/rss?category=999")).status, 400);
   assert.equal((await get("/sites/toString/rss")).status, 404);
-  assert.equal((await get("/sites/mnet")).status, 404);
+  assert.equal((await get("/sites/kaksikitaraa")).status, 404);
   assert.equal((await get("/", undefined, "POST")).status, 405);
   assert.equal((await get("/")).status, 200);
 });

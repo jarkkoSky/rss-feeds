@@ -1,7 +1,6 @@
 import type { ExportedHandler, KVNamespace } from "@cloudflare/workers-types";
 import { BadFilter, type Chosen, FEEDS, readFilters, type SiteId, titleFor } from "./filters.ts";
 import { checkShop, knownProducts, SHOP } from "./kaksikitaraa.ts";
-import { FRESH, listAds, listUrl } from "./mnet.ts";
 import { buildPage } from "./page.ts";
 import { buildFeed, type Item } from "./rss.ts";
 
@@ -11,8 +10,10 @@ export interface Env {
 
 const FEED_SIZE = 30;
 
+/** For how long a feed may be kept before asking again, in seconds. */
+const FRESH = 15 * 60;
+
 const SITES: Record<SiteId, { link(chosen: Chosen): string; items(chosen: Chosen, env: Env): Promise<Item[]> }> = {
-  mnet: { link: (chosen) => listUrl(chosen), items: listAds },
   kaksikitaraa: {
     link: ({ category }) => (category ? `${SHOP}/tuoteryhma/${category}` : `${SHOP}/`),
     async items({ category }, env) {
