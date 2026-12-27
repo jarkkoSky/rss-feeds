@@ -15,14 +15,16 @@ It is made to fit Cloudflare's free plan.
 ## Kaksi Kitaraa as an RSS feed
 
 No feed was found on the shop's own site, so
-`.github/workflows/feed.yml` makes one of its 30 newest products. It works
-without Cloudflare. Add this address to any feed reader:
+`.github/workflows/feed.yml` makes two: its 30 newest products, and its 30
+newest electric guitars. They work without Cloudflare. Add either
+address to any feed reader:
 
 ```
 https://raw.githubusercontent.com/jarkkoSky/hakuvahti/feed/kaksikitaraa.xml
+https://raw.githubusercontent.com/jarkkoSky/hakuvahti/feed/kaksikitaraa-electric-guitars.xml
 ```
 
-GitHub looks for new products about twice an hour. The file is kept on the
+GitHub looks for new products about twice an hour. The files are kept on the
 `feed` branch. GitHub pauses scheduled workflows in a public repository after 60
 days without activity; they are turned on again under **Actions**.
 

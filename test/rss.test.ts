@@ -8,7 +8,8 @@ const product: Product = {
 };
 
 it("writes products as feed items, with markup escaped", () => {
-  const xml = buildFeed([product, { ...product, price: null, image: null, added: undefined }]);
+  const xml = buildFeed("New & used", [product, { ...product, price: null, image: null, added: undefined }]);
+  expect(xml).toContain("<title>New &amp; used</title>");
   const [, first, second] = xml.split("<item>");
   expect(first).toContain("<title>Amp &lt;1x12&quot;&gt; &amp; cover · 520 €</title>");
   expect(first).toContain('<guid isPermaLink="true">https://shop.test/tuote/amp</guid>');

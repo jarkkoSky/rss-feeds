@@ -6,7 +6,7 @@ const escape = (text: string) =>
   text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]!);
 
 /** An RSS feed of the shop's products, in the order given. */
-export function buildFeed(products: Product[]): string {
+export function buildFeed(title: string, products: Product[]): string {
   const items = products.map(({ title, price, url, image, description, added }) => {
     const html = [
       image && `<p><img src="${escape(image)}" alt=""></p>`,
@@ -24,7 +24,7 @@ export function buildFeed(products: Product[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
 <channel>
-<title>Kaksi Kitaraa: new products</title>
+<title>${escape(title)}</title>
 <link>https://www.kaksikitaraa.com/</link>
 <description>The newest products in the shop, collected by Hakuvahti.</description>
 <language>fi</language>

@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      # The feed has a branch of its own, so that updating it does not deploy the app.
+      # The feeds have a branch of their own, so that updating them does not deploy the app.
       - uses: actions/checkout@v7
         with:
           ref: feed
@@ -24,13 +24,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - run: node scripts/kaksikitaraa-feed.ts feed/kaksikitaraa.xml
-      - name: Save the feed if it changed
+      - run: node scripts/kaksikitaraa-feed.ts feed
+      - name: Save the feeds if they changed
         working-directory: feed
         run: |
-          git add kaksikitaraa.xml
+          git add .
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update the feed"
+          git commit -m "Update the feeds"
           git push
