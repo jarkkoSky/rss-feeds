@@ -7,32 +7,40 @@ import { READERS } from "./sources/index.ts";
 /** Failed runs in a row before the phone is told; six runs are an hour. */
 const ALERT_AFTER = 6;
 
-/** Each listing is one more page to load and read, and a free-plan run gets 10 ms of CPU time. */
-const MAX_LISTINGS = 3;
+/** A site that keeps refusing is then asked only this often. */
+const BACK_OFF_MS = 6 * 3600_000;
 
 /** Reads one site, stores what is new and notifies about matches. */
 export async function checkSource(env: Env, source: SourceId, now = Date.now()): Promise<void> {
+  const state = await env.DB.prepare("SELECT last_ok, last_run, failures FROM source_state WHERE source = ?")
+    .bind(source).first<{ last_ok: number | null; last_run: number; failures: number }>();
+  const waiting = state && state.failures >= ALERT_AFTER && now - state.last_run < BACK_OFF_MS;
+  if (!waiting) await readSource(env, source, now, !state?.last_ok);
+  await pushWaiting(env, now);
+  if (new Date(now).getUTCHours() === 3 && new Date(now).getUTCMinutes() < 10) await pruneOld(env.DB, now);
+}
+
+async function readSource(env: Env, source: SourceId, now: number, firstRun: boolean): Promise<void> {
   try {
-    const ids = await READERS[source].latestIds();
+    const { latest, perRun } = READERS[source];
+    const entries = new Map((await latest()).map((entry) => [entry.id, entry]));
     // An empty list means the site changed, not that nothing is for sale.
-    if (ids.length === 0) throw new Error("No listings found. The site may have changed.");
-    const firstRun = !(await env.DB.prepare("SELECT 1 FROM source_state WHERE source = ? AND last_ok IS NOT NULL")
-      .bind(source).first());
-    const unseen = await unseenIds(env.DB, source, ids);
-    const fresh = [...new Set(ids)].filter((id) => unseen.has(id));
+    if (entries.size === 0) throw new Error("No listings found. The site may have changed.");
+    const unseen = await unseenIds(env.DB, source, [...entries.keys()]);
+    const fresh = [...entries.values()].filter((entry) => unseen.has(entry.id));
     // The first run only learns what is already there, and shows a few of the
     // latest. After that, whatever exceeds one run's share waits for the next.
-    const batch = firstRun ? fresh.slice(-MAX_LISTINGS) : fresh.slice(0, MAX_LISTINGS);
+    const batch = firstRun ? fresh.slice(-perRun) : fresh.slice(0, perRun);
 
-    const done = firstRun ? fresh.filter((id) => !batch.includes(id)) : [];
+    const done = firstRun ? fresh.slice(0, -perRun).map((entry) => entry.id) : [];
     const items: Item[] = [];
     let problem: unknown;
-    for (const id of batch) {
+    for (const entry of batch) {
       try {
-        const listing = await READERS[source].listing(id);
+        const listing = await entry.load();
         // One millisecond apart, so that finds sort in the site's own order.
         if (listing) items.push({ ...listing, source, first_seen: now + items.length });
-        done.push(id);
+        done.push(entry.id);
       } catch (error) {
         problem = error; // This one stays unseen and is tried again.
       }
@@ -52,6 +60,4 @@ export async function checkSource(env: Env, source: SourceId, now = Date.now()):
         tag: `failing:${source}`,
       });
   }
-  await pushWaiting(env, now);
-  if (new Date(now).getUTCHours() === 3 && new Date(now).getUTCMinutes() < 10) await pruneOld(env.DB, now);
 }

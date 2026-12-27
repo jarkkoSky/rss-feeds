@@ -60,11 +60,14 @@ beforeEach(async () => {
   sent = [];
   pushStatus = 201;
   READERS.kaksikitaraa = {
-    latestIds: async () => listings.map((entry) => entry.id),
-    listing: async (id) => {
-      if (id === broken) throw new Error("bad page");
-      return listings.find((entry) => entry.id === id) ?? null;
-    },
+    perRun: 3,
+    latest: async () => listings.map((entry) => ({
+      id: entry.id,
+      load: () => {
+        if (entry.id === broken) throw new Error("bad page");
+        return entry;
+      },
+    })),
   };
   broken = "";
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -158,8 +161,12 @@ it("fills a new watch from stored listings without pushing them", async () => {
   expect(sent).toHaveLength(0);
 });
 
-it("reports a site that keeps failing, once", async () => {
-  for (let n = 0; n < 8; n++) await run(n * 10); // No listings counts as a failure.
+it("reports a site that keeps failing, once, and then asks it less often", async () => {
+  const latest = vi.spyOn(READERS.kaksikitaraa, "latest");
+  for (let n = 0; n < 12; n++) await run(n * 10); // No listings counts as a failure.
+  expect(latest).toHaveBeenCalledTimes(6);
+  await run(50 + 6 * 60);
+  expect(latest).toHaveBeenCalledTimes(7);
   expect(sent).toHaveLength(1);
   expect(notice().title).toBe("Kaksi Kitaraa checks are failing");
 });

@@ -36,7 +36,7 @@ describe("compileWatch", () => {
     expect(matches({ max_price: 1 }, { price: null })).toBe(true);
   });
   it("filters on site, condition and wanted ads", () => {
-    expect(matches({ keywords: "tele", sources: ["kaksikitaraa"] })).toBe(true);
+    expect(matches({ keywords: "tele", sources: ["muusikoiden"] })).toBe(false);
     expect(matches({ keywords: "tele", condition: "new" })).toBe(false);
     expect(matches({ keywords: "tele", condition: "new" }, { condition: "unknown" })).toBe(true);
     expect(matches({ keywords: "tele" }, { kind: "buy" })).toBe(false);

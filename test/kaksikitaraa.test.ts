@@ -40,5 +40,5 @@ it("lists products from every product sitemap, and nothing else", async () => {
     const { pathname, search } = new URL(url);
     return new Response(pages[pathname + search], { status: pathname + search in pages ? 200 : 500 });
   });
-  expect(await kaksiKitaraa.latestIds()).toEqual(["lahjakortti", "uusi-kitara"]);
+  expect((await kaksiKitaraa.latest()).map((entry) => entry.id)).toEqual(["lahjakortti", "uusi-kitara"]);
 });

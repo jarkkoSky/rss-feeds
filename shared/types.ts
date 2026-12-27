@@ -1,9 +1,10 @@
 /** Adding a site: name it here, then write its reader in worker/sources. */
-export type SourceId = "kaksikitaraa";
+export type SourceId = "muusikoiden" | "kaksikitaraa";
 export type Kind = "sell" | "buy" | "other";
 export type Condition = "new" | "used" | "unknown";
 
 export const SOURCES: { id: SourceId; name: string; url: string }[] = [
+  { id: "muusikoiden", name: "Muusikoiden.net", url: "https://muusikoiden.net/tori/" },
   { id: "kaksikitaraa", name: "Kaksi Kitaraa", url: "https://www.kaksikitaraa.com/" },
 ];
 

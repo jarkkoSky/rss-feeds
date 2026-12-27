@@ -7,10 +7,10 @@ One Cloudflare Worker does everything: it serves the React app, answers its
 Express API, and checks the sites every 10 minutes. Data is in a D1 database.
 It is made to fit Cloudflare's free plan.
 
-| Site | Status |
+| Site | How it is read |
 | --- | --- |
-| Kaksi Kitaraa | Works. New products come from the shop's sitemap. |
-| Muusikoiden.net | Planned. The site shows automatic visitors a browser check, which this app does not try to get past. |
+| Kaksi Kitaraa | New products come from the shop's sitemap, and their details from the product page. |
+| Muusikoiden.net | Reads the RSS feed of Tori. The site shows some visitors a browser check instead, which this app does not try to get past; Settings in the app then shows the site as failing. |
 
 ## Setting up
 
@@ -47,8 +47,9 @@ npm run dev          # the interface with live reload, in another terminal
 npm test
 ```
 
-To check the sites at once, open
-`http://localhost:8787/__scheduled?cron=*/10+*+*+*+*`.
+To check a site at once, open
+`http://localhost:8787/cdn-cgi/handler/scheduled?cron=*/10+*+*+*+*`, with the
+site's cron from `wrangler.jsonc`.
 
 To add a site, name it in `shared/types.ts`, write its reader in
 `worker/sources/`, and give it a cron of its own in `worker/sources/index.ts`

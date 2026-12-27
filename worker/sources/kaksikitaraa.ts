@@ -1,6 +1,6 @@
 import type { Condition, Listing } from "../../shared/types.ts";
 import { decodeHtml, fetchPage, textUntil } from "./fetch.ts";
-import type { Reader } from "./index.ts";
+import type { Entry, Reader } from "./index.ts";
 
 const SHOP = "https://www.kaksikitaraa.com";
 
@@ -9,21 +9,25 @@ const SHOP = "https://www.kaksikitaraa.com";
  * category in order of creation. The category pages are some 800 kB each.
  */
 export const kaksiKitaraa: Reader = {
-  async latestIds() {
+  perRun: 3, // Each one is a page of some 300 kB.
+  async latest() {
     const index = await fetchText(`${SHOP}/sitemap.xml`);
     const files = locations(index).filter((url) => url.startsWith(`${SHOP}/fi-sitemap-products.xml`));
-    const ids: string[] = [];
+    const entries: Entry[] = [];
     for (const file of files)
       for (const url of locations(await fetchText(file)))
-        if (url.startsWith(`${SHOP}/tuote/`)) ids.push(url.slice(`${SHOP}/tuote/`.length));
-    return ids;
-  },
-
-  async listing(id) {
-    const res = await fetchPage(`${SHOP}/tuote/${id}`);
-    return res && parseProduct(id, await textUntil(res, "</h1>"));
+        if (url.startsWith(`${SHOP}/tuote/`)) {
+          const id = url.slice(`${SHOP}/tuote/`.length);
+          entries.push({ id, load: () => loadProduct(id) });
+        }
+    return entries;
   },
 };
+
+async function loadProduct(id: string): Promise<Listing | null> {
+  const res = await fetchPage(`${SHOP}/tuote/${id}`);
+  return res && parseProduct(id, await textUntil(res, "</h1>"));
+}
 
 export function parseProduct(id: string, html: string): Listing {
   const heading = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1];
