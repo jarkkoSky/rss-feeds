@@ -48,7 +48,7 @@ test("the page lists every parameter and value, and its examples work", () => {
 });
 
 const product = (id: string, section: string) =>
-  [id, { title: id, url: `https://shop.test/${id}`, description: "", price: 1, image: null, sections: [section] }];
+  [id, { title: id, url: `https://shop.test/${id}`, description: "", price: 1, sections: [section] }];
 
 test("serves the shop's feed from the store", async () => {
   const env = fakeStore(JSON.stringify([product("tele", "sahkokitarat"), ["gone", null], product("p-bass", "bassot")]));

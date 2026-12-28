@@ -31,7 +31,7 @@ const option = (value: string, name: string): Option => ({ value, name });
 export const FEEDS: Record<SiteId, Feed> = {
   kaksikitaraa: {
     title: "Kaksi Kitaraa",
-    about: "The shop's 30 newest products. The shop is checked every 10 minutes. A category's feed has only those among the shop's 150 newest products.",
+    about: "The shop's 30 newest products. The shop is checked every hour. A category's feed has only those among these 30.",
     filters: [
       {
         name: "category",

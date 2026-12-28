@@ -4,8 +4,8 @@ import type { Item } from "./rss.ts";
 
 export const SHOP = "https://www.kaksikitaraa.com";
 
-/** How many of the newest products to know, so that the categories' feeds fill up too. */
-const KNOWN = 150;
+/** How many of the newest products to know. */
+const KNOWN = 30;
 
 /** How many product pages to read in one run. A free Worker gets 10 ms of CPU time for it. */
 const PER_RUN = 3;
@@ -34,7 +34,7 @@ export async function checkShop(store: KVNamespace): Promise<void> {
   const kept: Known = [];
   const errors: unknown[] = [];
   let left = PER_RUN;
-  for (const entry of (await listProducts()).slice(-KNOWN).reverse()) {
+  for (const entry of await listNewest(KNOWN)) {
     if (known.has(entry.id)) kept.push([entry.id, known.get(entry.id)!]);
     else if (left-- > 0)
       try {
@@ -53,19 +53,25 @@ export interface Entry {
   added?: number;
 }
 
-/** Every product in the shop's sitemap, which lists them in the order they were added. */
-export async function listProducts(): Promise<Entry[]> {
+/**
+ * The newest products in the shop's sitemap, the newest first. It lists them in the order they
+ * were added, in several files, so these are read from the last one, and only as many as needed.
+ */
+export async function listNewest(count: number): Promise<Entry[]> {
   const files = [...(await fetchText(`${SHOP}/sitemap.xml`)).matchAll(/<loc>([^<]+)<\/loc>/g)]
     .map((match) => decodeHtml(match[1]!))
     .filter((url) => url.startsWith(`${SHOP}/fi-sitemap-products.xml`));
   const entries: Entry[] = [];
-  for (const file of files) {
+  for (const file of files.reverse()) {
+    const inFile: Entry[] = [];
     for (const [, url, added] of (await fetchText(file)).matchAll(/<loc>([^<]+)<\/loc>(?:<lastmod>([^<]+))?/g))
       if (url!.startsWith(`${SHOP}/tuote/`))
-        entries.push({ id: url!.slice(`${SHOP}/tuote/`.length), added: Date.parse(added ?? "") || undefined });
+        inFile.push({ id: url!.slice(`${SHOP}/tuote/`.length), added: Date.parse(added ?? "") || undefined });
+    entries.push(...inFile.reverse());
+    if (entries.length >= count) break;
   }
   if (entries.length === 0) throw new Error("No products found. The shop's site may have changed.");
-  return entries;
+  return entries.slice(0, count);
 }
 
 async function fetchText(url: string): Promise<string> {
@@ -94,7 +100,6 @@ export function parseProduct(id: string, html: string): Product {
     url,
     description: meta("og:description"),
     price: amount > 0 ? Math.round(amount) : null,
-    image: meta("og:image").replace(/\?.*$/, "?w=280&h=280") || null,
     sections: [...crumbs.matchAll(/href="\/tuoteryhma\/([^"?]+)"/g)].map((match) => match[1]!),
   };
 }
