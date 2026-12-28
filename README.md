@@ -5,7 +5,9 @@ See the feeds and their options at https://rss-feeds.jarkko92.workers.dev
 
 ## Traffic
 
-The goal is to not cause excessive traffic to the sites: about 55 requests and 0.4 MB a day.
+The goal is to not cause excessive traffic to the sites. On a typical day, the feed
+takes about as much data from the shop as one visitor looking up one product, as it doesn't
+load any pictures.
 
 - Traffic to the sites is the same whether a feed has 1 or 1 million subscribers.
 - Each product page is read only once; only the sitemap is checked hourly.
