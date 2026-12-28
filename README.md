@@ -1,19 +1,20 @@
 # rss-feeds
 
-Custom RSS feeds for sites whose own are missing or lacking. One Cloudflare Worker
-serves them at [rss-feeds.jarkko92.workers.dev](https://rss-feeds.jarkko92.workers.dev/),
-made to fit the free plan.
+Custom RSS feeds for sites whose own are missing or lacking. Documentation on the feeds and what sites are supported can be found from https://rss-feeds.jarkko92.workers.dev
 
-| Feed | Address | Parameters |
-| --- | --- | --- |
-| Kaksi Kitaraa | `/sites/kaksikitaraa/rss` | `category` |
+## Traffic
 
-The parameter is optional. The front page lists the values and has a form that makes an address.
+Goal is to not cause excessive traffic to the sites.
+- Traffic to the site is the same whether the feed has 1 or 1 million subscribers.
+- All data is cached so entries are only read once.
+
+Read more in docs [Traffic to the sites](docs/traffic.md)
+
+TL;DR Creating RSS feed causes less traffic than normal user navigating around the shop.
 
 ## Documentation
 
 - [How it works](docs/how-it-works.md)
-- [Traffic to the sites](docs/traffic.md)
 - [Setting up](docs/setting-up.md)
 
 ## Developing
