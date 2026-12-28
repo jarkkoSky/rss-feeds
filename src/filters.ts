@@ -59,11 +59,13 @@ export const FEEDS: Record<SiteId, Feed> = {
 
 /** Reads the filters from an address's query, "?category=bassot". */
 export function readFilters(feed: Feed, search: string): Chosen {
-  const names = feed.filters.map(({ name }) => name);
   const chosen: Chosen = {};
   for (const [name, value] of new URLSearchParams(search)) {
     const filter = feed.filters.find((filter) => filter.name === name);
-    if (!filter) throw new BadFilter(`There is no parameter "${name}". This feed has: ${names.join(", ")}.`);
+    if (!filter) {
+      const names = feed.filters.map(({ name }) => name).join(", ");
+      throw new BadFilter(`There is no parameter "${name}". This feed has: ${names}.`);
+    }
     if (!value) continue; // "Everything" in the front page's form.
     if (name in chosen) throw new BadFilter(`"${name}" can be given only once.`);
     if (!nameOf(filter, value)) throw new BadFilter(`"${value}" is not a value of "${name}". The front page lists the values.`);

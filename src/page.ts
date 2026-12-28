@@ -77,7 +77,7 @@ ${feed.filters.map(row).join("\n")}
 </table>
 <h3>Examples</h3>
 <ul>
-${feed.examples.map(({ name, query }) => `<li>${escape(name)}:<br><a href="${escape(address(site, query))}"><code>${escape(address(site, query))}</code></a></li>`).join("\n")}
+${feed.examples.map(({ name, query }) => example(name, escape(address(site, query)))).join("\n")}
 </ul>
 <h3>Make an address</h3>
 <form action="${address(site)}">
@@ -87,6 +87,8 @@ ${feed.filters.map(select).join("\n")}
 <div class="address" hidden><code></code><button type="button">Copy</button></div>
 </section>`;
 }
+
+const example = (name: string, href: string) => `<li>${escape(name)}:<br><a href="${href}"><code>${href}</code></a></li>`;
 
 const row = ({ name, meaning, options }: Filter) =>
   `<tr><td><code>${name}</code></td><td>${escape(meaning)}</td><td>${

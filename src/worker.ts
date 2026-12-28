@@ -8,8 +8,6 @@ export interface Env {
   STORE: KVNamespace;
 }
 
-const FEED_SIZE = 30;
-
 /** For how long a feed may be kept before asking again, in seconds. */
 const FRESH = 15 * 60;
 
@@ -19,7 +17,7 @@ const SITES: Record<SiteId, { link(chosen: Chosen): string; items(chosen: Chosen
     async items({ category }, env) {
       const products = await knownProducts(env.STORE);
       if (!products) throw new Error("The shop has not been read yet.");
-      return products.filter(({ sections }) => !category || sections.includes(category)).slice(0, FEED_SIZE);
+      return products.filter(({ sections }) => !category || sections.includes(category));
     },
   },
 };

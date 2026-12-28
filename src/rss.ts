@@ -21,10 +21,7 @@ export const escape = (text: string) =>
 /** An RSS feed of the items, in the order given. */
 export function buildFeed(channel: Channel, list: Item[]): string {
   const items = list.map(({ title, price, url, description, added }) => {
-    const html = [
-      price !== null && `<p>${price} €</p>`,
-      `<p>${escape(description)}</p>`,
-    ].filter(Boolean).join("");
+    const html = `${price === null ? "" : `<p>${price} €</p>`}<p>${escape(description)}</p>`;
     return `<item>
 <title>${escape(price === null ? title : `${title} · ${price} €`)}</title>
 <link>${escape(url)}</link>

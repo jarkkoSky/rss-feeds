@@ -4,6 +4,9 @@ import type { Item } from "./rss.ts";
 
 export const SHOP = "https://www.kaksikitaraa.com";
 
+/** What a product page's address starts with, before the product's id. */
+const PRODUCT = `${SHOP}/tuote/`;
+
 /** How many of the newest products to know. */
 const KNOWN = 30;
 
@@ -35,7 +38,8 @@ export async function checkShop(store: KVNamespace): Promise<void> {
   const errors: unknown[] = [];
   let left = PER_RUN;
   for (const entry of await listNewest(KNOWN)) {
-    if (known.has(entry.id)) kept.push([entry.id, known.get(entry.id)!]);
+    const product = known.get(entry.id);
+    if (product !== undefined) kept.push([entry.id, product]);
     else if (left-- > 0)
       try {
         kept.push([entry.id, await loadProduct(entry)]);
@@ -65,8 +69,8 @@ export async function listNewest(count: number): Promise<Entry[]> {
   for (const file of files.reverse()) {
     const inFile: Entry[] = [];
     for (const [, url, added] of (await fetchText(file)).matchAll(/<loc>([^<]+)<\/loc>(?:<lastmod>([^<]+))?/g))
-      if (url!.startsWith(`${SHOP}/tuote/`))
-        inFile.push({ id: url!.slice(`${SHOP}/tuote/`.length), added: Date.parse(added ?? "") || undefined });
+      if (url!.startsWith(PRODUCT))
+        inFile.push({ id: url!.slice(PRODUCT.length), added: Date.parse(added ?? "") || undefined });
     entries.push(...inFile.reverse());
     if (entries.length >= count) break;
   }
@@ -82,12 +86,12 @@ async function fetchText(url: string): Promise<string> {
 
 /** Null when the product is already gone. */
 async function loadProduct({ id, added }: Entry): Promise<Product | null> {
-  const res = await fetchPage(`${SHOP}/tuote/${id}`);
+  const res = await fetchPage(PRODUCT + id);
   return res && { ...parseProduct(id, await textUntil(res, "</h1>")), added };
 }
 
 export function parseProduct(id: string, html: string): Product {
-  const url = `${SHOP}/tuote/${id}`;
+  const url = PRODUCT + id;
   const heading = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html);
   if (!heading) throw new Error(`No product name on ${url}`);
   const meta = (property: string) =>
