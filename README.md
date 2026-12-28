@@ -1,16 +1,16 @@
 # rss-feeds
 
-Custom RSS feeds for sites whose own are missing or lacking. Documentation on the feeds and what sites are supported can be found from https://rss-feeds.jarkko92.workers.dev
+Custom RSS feeds for sites whose own are missing or lacking. Currently supports Kaksi Kitaraa.
+See the feeds and their options at https://rss-feeds.jarkko92.workers.dev
 
 ## Traffic
 
-Goal is to not cause excessive traffic to the sites.
-- Traffic to the site is the same whether the feed has 1 or 1 million subscribers.
-- All data is cached so entries are only read once.
+The goal is to not cause excessive traffic to the sites: about 55 requests and 0.4 MB a day.
 
-Read more in docs [Traffic to the sites](docs/traffic.md)
+- Traffic to the sites is the same whether a feed has 1 or 1 million subscribers.
+- Each product page is read only once; only the sitemap is checked hourly.
 
-TL;DR Creating RSS feed causes less traffic than normal user navigating around the shop.
+Read more in [Traffic to the sites](docs/traffic.md).
 
 ## Documentation
 
