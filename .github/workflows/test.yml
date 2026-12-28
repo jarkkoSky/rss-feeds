@@ -37,7 +37,7 @@ jobs:
         run: |
           for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
             if [ -z "${!name}" ]; then
-              echo "::warning::Not deployed: the repository secret $name is missing. See README.md."
+              echo "::warning::Not deployed: the repository secret $name is missing. See docs/setting-up.md."
               exit 0
             fi
           done

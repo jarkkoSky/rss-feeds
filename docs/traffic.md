@@ -1,9 +1,20 @@
 # Traffic to the sites
 
-How much the Worker asks of the sites it reads. Sizes are gzipped, as measured on
-28 December 2026.
+How much the Worker asks of the sites it reads:
+
+| Site | Requests a day | Data a day | At most a day |
+| --- | --- | --- | --- |
+| [Kaksi Kitaraa](#kaksi-kitaraa) | about 55 | 0.4 MB | 144 requests, 6 MB |
+
+**Users of the feeds add no traffic to the sites**, however many there are. The Worker keeps what
+it has read in Workers KV, and makes every feed from that. The feeds have no pictures, as feed
+readers would load those from the sites. Only opening an item's link goes to its site.
+
+The requests can be told by their `User-Agent`, `rss-feeds/1.0 (personal feeds)`.
 
 ## Kaksi Kitaraa
+
+Sizes are gzipped, as measured on 28 December 2026.
 
 About **55 requests and 0.4 MB a day**, or 1,600 requests and 13 MB a month. Most of the
 requests are for the sitemap, and most of the data is product pages.
@@ -27,20 +38,7 @@ requests are for the sitemap, and most of the data is product pages.
 - **The first fill** reads 30 pages, about 2.4 MB, over 10 hours. It happens again only if the
   store is emptied.
 
-The requests can be told by their `User-Agent`, `rss-feeds/1.0 (personal feeds)`. The shop's
-`robots.txt` allows the addresses that are read.
-
-### Feed readers
-
-Users of the feeds add no traffic to the shop, however many there are: the feeds are made from
-what is in Workers KV. They have no pictures, as feed readers would load those from the shop's
-image host. Only opening a product's link goes to the shop.
-
-## Muusikoiden.net
-
-None. The Worker does not read it.
-
-## Keeping this up to date
+The shop's `robots.txt` allows the addresses that are read.
 
 The numbers follow from the schedule in `wrangler.jsonc`, and `PER_RUN` and `KNOWN` in
 `src/kaksikitaraa.ts`.
