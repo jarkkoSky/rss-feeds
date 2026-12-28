@@ -13,6 +13,9 @@ const KNOWN = 30;
 /** How many product pages to read in one run. A free Worker gets 10 ms of CPU time for it. */
 const PER_RUN = 3;
 
+/** After how many tries to give up on a page that is missing: a day, if nothing else is new. */
+const MAX_TRIES = 24;
+
 /** Where the products are kept. */
 const KEY = "products";
 
@@ -21,34 +24,43 @@ export interface Product extends Item {
   sections: string[];
 }
 
-/** By id, the newest first; null for a product that was already gone. */
-type Known = [id: string, product: Product | null][];
+/**
+ * By id, the newest first. A product that has not been read has the number of times that was tried
+ * instead, or null if it was found gone before the tries were counted.
+ */
+type Known = [id: string, state: Product | number | null][];
 
-/** The products read so far, the newest first, or null before the first run. */
+/** The products read so far, the newest first, or null before there are any. */
 export async function knownProducts(store: KVNamespace): Promise<Product[] | null> {
   const known = await store.get<Known>(KEY, "json");
-  return known && known.flatMap(([, product]) => product ?? []);
+  const products = known?.flatMap(([, state]) => (state && typeof state === "object" ? state : []));
+  return products?.length ? products : null;
 }
 
-/** Reads what is new in the shop. Each product's page is read only once. */
+/** Reads what is new in the shop. A product's page is not read again after it has been read once. */
 export async function checkShop(store: KVNamespace): Promise<void> {
   const before = await store.get(KEY);
   const known = new Map(JSON.parse(before ?? "[]") as Known);
-  const kept: Known = [];
+  const newest = await listNewest(KNOWN);
+  const states = new Map(newest.map(({ id }) => [id, known.get(id) ?? 0]));
+  // The least tried go first, so that pages that cannot be read do not hold back the others.
+  const unread = newest
+    .flatMap((entry) => {
+      const tries = states.get(entry.id);
+      return typeof tries === "number" && tries < MAX_TRIES ? { entry, tries } : [];
+    })
+    .sort((a, b) => a.tries - b.tries);
   const errors: unknown[] = [];
-  let left = PER_RUN;
-  for (const entry of await listNewest(KNOWN)) {
-    const product = known.get(entry.id);
-    if (product !== undefined) kept.push([entry.id, product]);
-    else if (left-- > 0)
-      try {
-        kept.push([entry.id, await loadProduct(entry)]);
-      } catch (error) {
-        errors.push(error); // It is tried again on the next run, and must not hold back the others.
-      }
-  }
-  const after = JSON.stringify(kept);
-  if (kept.length && after !== before) await store.put(KEY, after);
+  for (const { entry, tries } of unread.slice(0, PER_RUN))
+    try {
+      states.set(entry.id, (await loadProduct(entry)) ?? tries + 1);
+    } catch (error) {
+      // Never given up, as the fault may be the whole shop's and pass.
+      states.set(entry.id, Math.min(tries + 1, MAX_TRIES - 1));
+      errors.push(error);
+    }
+  const after = JSON.stringify([...states]);
+  if (after !== before) await store.put(KEY, after);
   if (errors.length) throw new AggregateError(errors, `Could not read: ${errors.join("; ")}`);
 }
 
@@ -84,10 +96,15 @@ async function fetchText(url: string): Promise<string> {
   return res.text();
 }
 
-/** Null when the product is already gone. */
+/** Null when the product has no page, or its address leads to something other than a product. */
 async function loadProduct({ id, added }: Entry): Promise<Product | null> {
   const res = await fetchPage(PRODUCT + id);
-  return res && { ...parseProduct(id, await textUntil(res, "</h1>")), added };
+  if (!res) return null;
+  if (!res.url.startsWith(PRODUCT)) {
+    await res.body?.cancel();
+    return null;
+  }
+  return { ...parseProduct(id, await textUntil(res, "</h1>")), added };
 }
 
 export function parseProduct(id: string, html: string): Product {
@@ -97,8 +114,11 @@ export function parseProduct(id: string, html: string): Product {
   const meta = (property: string) =>
     decodeHtml(new RegExp(`<meta property="${property}" content="([^"]*)"`).exec(html)?.[1] ?? "");
   const amount = Number(meta("product:price:amount"));
-  // The categories come from the breadcrumbs, which are above the product name.
-  const crumbs = html.slice(Math.max(0, html.indexOf('class="breadcrumbs"')), heading.index);
+  // The categories come from the breadcrumbs, which are above the product name. Without them there
+  // are none, as the other links above it are the site's menu.
+  const start = html.indexOf('class="breadcrumbs"');
+  if (start < 0) console.error(`No breadcrumbs on ${url}`);
+  const crumbs = start < 0 ? "" : html.slice(start, heading.index);
   return {
     title: decodeHtml(heading[1]!.replace(/<[^>]+>/g, "")),
     url,

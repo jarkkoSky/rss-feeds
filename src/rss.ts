@@ -15,8 +15,9 @@ export interface Channel {
   language: string;
 }
 
+/** Also leaves out the control characters that XML forbids: one would make the whole feed unreadable. */
 export const escape = (text: string) =>
-  text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]!);
+  text.replace(/[\0-\x08\x0b\x0c\x0e-\x1f\u{fffe}\u{ffff}]/gu, "").replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]!);
 
 /** An RSS feed of the items, in the order given. */
 export function buildFeed(channel: Channel, list: Item[]): string {

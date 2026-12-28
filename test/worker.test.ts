@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { FEEDS, readFilters, titleFor } from "../src/filters.ts";
-import { checkShop } from "../src/kaksikitaraa.ts";
+import { checkShop, knownProducts } from "../src/kaksikitaraa.ts";
 import { buildPage } from "../src/page.ts";
 import { answer, type Env } from "../src/worker.ts";
 
@@ -72,7 +72,7 @@ test("answers with an error, never an empty feed, when something is wrong", asyn
 });
 
 /** A shop with these products, the oldest first. Answers with the products whose pages were read. */
-function fakeShop(t: TestContext, ids: string[], broken: string[] = []) {
+function fakeShop(t: TestContext, ids: string[], pages: Record<string, () => Response> = {}) {
   const read: string[] = [];
   t.mock.method(globalThis, "fetch", async (url: string) => {
     const { pathname } = new URL(url);
@@ -81,12 +81,20 @@ function fakeShop(t: TestContext, ids: string[], broken: string[] = []) {
       return new Response(ids.map((id) => `<loc>https://www.kaksikitaraa.com/tuote/${id}</loc>`).join(""));
     const id = pathname.slice("/tuote/".length);
     read.push(id);
-    return new Response(broken.includes(id) ? "" : `<h1>${id}</h1> and more`);
+    return pages[id]?.() ?? at(url, `<ul class="breadcrumbs"></ul><h1>${id}</h1> and more`);
   });
   return read;
 }
 
-const stored = (value: string | null) => (JSON.parse(value!) as [string][]).map(([id]) => id);
+/** An answer that came from this address, which a made-up Response does not have. */
+const at = (url: string, body: string) => Object.defineProperty(new Response(body), "url", { value: url });
+
+const broken = () => new Response("", { status: 500 });
+const missing = () => new Response("", { status: 404 });
+
+/** The products in the store that have been read. */
+const stored = (value: string | null) =>
+  (JSON.parse(value!) as [string, unknown][]).filter(([, state]) => typeof state === "object").map(([id]) => id);
 
 test("reads a few new products a run, the newest first, each once", async (t) => {
   const { store, STORE } = fakeStore();
@@ -106,9 +114,42 @@ test("reads a few new products a run, the newest first, each once", async (t) =>
   assert.deepEqual(stored(store.value), ["f", "e", "d", "c", "b"]);
 });
 
-test("a product that cannot be read does not hold back the others", async (t) => {
+test("products that cannot be read do not hold back the others", async (t) => {
   const { store, STORE } = fakeStore();
-  fakeShop(t, ["a", "b", "c"], ["b"]);
-  await assert.rejects(checkShop(STORE), /No product name/);
-  assert.deepEqual(stored(store.value), ["c", "a"]);
+  const read = fakeShop(t, ["a", "b", "c", "d", "e"], { c: broken, d: broken, e: broken });
+  await assert.rejects(checkShop(STORE), /answered 500/);
+  assert.equal(await knownProducts(STORE), null); // Not an empty feed.
+  await assert.rejects(checkShop(STORE), /answered 500/);
+  assert.deepEqual(read, ["e", "d", "c", "b", "a", "e"]);
+  assert.deepEqual(stored(store.value), ["b", "a"]);
+});
+
+test("tries a missing page again, but not for ever", async (t) => {
+  const { store, STORE } = fakeStore(JSON.stringify([["late", null]])); // As stored before tries were counted.
+  const pages: Record<string, () => Response> = { late: missing, gone: missing };
+  const read = fakeShop(t, ["gone", "late"], pages);
+  await checkShop(STORE);
+  assert.deepEqual(stored(store.value), []);
+  delete pages.late;
+  for (let run = 0; run < 30; run++) await checkShop(STORE);
+  assert.deepEqual(stored(store.value), ["late"]);
+  assert.equal(read.filter((id) => id === "late").length, 2);
+  assert.equal(read.filter((id) => id === "gone").length, 24);
+});
+
+test("never gives up on a page that fails, as the shop may recover", async (t) => {
+  const { store, STORE } = fakeStore();
+  const pages: Record<string, () => Response> = { a: broken };
+  fakeShop(t, ["a"], pages);
+  for (let run = 0; run < 30; run++) await assert.rejects(checkShop(STORE), /answered 500/);
+  delete pages.a;
+  await checkShop(STORE);
+  assert.deepEqual(stored(store.value), ["a"]);
+});
+
+test("does not take the page that a removed product leads to as the product", async (t) => {
+  const { store, STORE } = fakeStore();
+  fakeShop(t, ["a", "b"], { b: () => at("https://www.kaksikitaraa.com/tuoteryhma/bassot", "<h1>Bassot</h1>") });
+  await checkShop(STORE);
+  assert.deepEqual(stored(store.value), ["a"]);
 });

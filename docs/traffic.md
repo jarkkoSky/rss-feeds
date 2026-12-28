@@ -33,12 +33,13 @@ requests are for the sitemap, and most of the data is product pages.
   was 22. When one of the 30 newest leaves the sitemap, an older one takes its place, and
   its page is read too if it is not known. Reading stops at the product's name, about 90% into the page.
 - **At most** 6 requests a run, one after another: 144 requests and about 6 MB a day. That
-  would take 3 new pages on every run. A page that cannot be read is tried again on every run,
-  so one broken page adds up to 24 requests a day.
+  would take 3 new pages on every run. A page that cannot be read is tried again on
+  later runs, after the new ones, so one broken page adds up to 24 requests a day. One that is
+  missing is given up after 24 tries.
 - **The first fill** reads 30 pages, about 2.4 MB, over 10 hours. It happens again only if the
   store is emptied.
 
 The shop's `robots.txt` allows the addresses that are read.
 
-The numbers follow from the schedule in `wrangler.jsonc`, and `PER_RUN` and `KNOWN` in
+The numbers follow from the schedule in `wrangler.jsonc`, and `PER_RUN`, `MAX_TRIES` and `KNOWN` in
 `src/kaksikitaraa.ts`.

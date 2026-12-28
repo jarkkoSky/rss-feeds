@@ -38,6 +38,7 @@ export const FEEDS: Record<SiteId, Feed> = {
         meaning: "The shop's category",
         options: [
           option("sahkokitarat", "Sähkökitarat"), option("akustiset-kitarat", "Akustiset kitarat"),
+          option("vasenkatiset-kitarat", "Vasenkätiset kitarat"),
           option("bassot", "Bassot"), option("ukulelet", "Ukulelet"), option("kosketinsoittimet", "Kosketinsoittimet"),
           option("vahvistimet-", "Vahvistimet"), option("kaapit", "Kaapit"), option("elementit", "Elementit"),
           option("aktiivikaapit", "Aktiivikaiuttimet"), option("efektit-ja-pedaalit", "Efektit ja pedaalit"),
