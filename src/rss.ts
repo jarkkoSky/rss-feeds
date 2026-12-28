@@ -5,7 +5,6 @@ export interface Item {
   description: string;
   /** Whole euros; null when no price is given. */
   price: number | null;
-  image: string | null;
   /** When the site added it, in Unix milliseconds. */
   added?: number;
 }
@@ -21,9 +20,8 @@ export const escape = (text: string) =>
 
 /** An RSS feed of the items, in the order given. */
 export function buildFeed(channel: Channel, list: Item[]): string {
-  const items = list.map(({ title, price, url, image, description, added }) => {
+  const items = list.map(({ title, price, url, description, added }) => {
     const html = [
-      image && `<p><img src="${escape(image)}" alt=""></p>`,
       price !== null && `<p>${price} €</p>`,
       `<p>${escape(description)}</p>`,
     ].filter(Boolean).join("");

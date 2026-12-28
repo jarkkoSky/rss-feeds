@@ -5,6 +5,6 @@
   "compatibility_date": "2026-12-01",
   // Without an id, the first deploy creates the storage and later ones go on using it.
   "kv_namespaces": [{ "binding": "STORE" }],
-  "triggers": { "crons": ["*/10 * * * *"] },
+  "triggers": { "crons": ["0 * * * *"] },
   "observability": { "enabled": true }
 }
